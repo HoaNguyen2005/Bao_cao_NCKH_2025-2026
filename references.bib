@@ -88,11 +88,11 @@
   url = {https://www.who.int/publications/i/item/9789241504836}, urldate = {2026-10-11}
 }
 
-@article{simonyan2014very,
+@inproceedings{simonyan2014very,
   author = {Simonyan, Karen and Zisserman, Andrew},
   title = {Very Deep Convolutional Networks for Large-Scale Image Recognition},
-  journal = {arXiv preprint arXiv:1409.1556},
-  year = {2014}
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year = {2015}
 }
 
 @inproceedings{howard2019searching,
@@ -136,7 +136,7 @@
 }
 
 @inproceedings{deng2009imagenet,
-  author = {Deng, Jia and Dong, Wei and Socher, Richard and Li, Kai-Li and Li, Kai and Fei-Fei, Li},
+  author = {Deng, Jia and Dong, Wei and Socher, Richard and Li, Li-Jia and Li, Kai and Fei-Fei, Li},
   title = {ImageNet: A Large-Scale Hierarchical Image Database},
   booktitle = {IEEE Conference on Computer Vision and Pattern Recognition (CVPR)},
   pages = {248--255},
@@ -186,13 +186,11 @@
 }
 
 @article{wheeler2008food,
-  author = {Wheeler, Madelyn L. and Dunbar, Sandra A. and Jaacks, Lindsay M. and Mayer-Davis, Elizabeth J. and Marrero, David G. and Davis, Nichola and Ratner, Robert E.},
-  title = {The food exchange system: A historical perspective and review of its use in diabetes management},
-  journal = {Diabetes Spectrum},
-  volume = {21},
-  number = {4},
-  pages = {239--245},
-  year = {2008}
+  author = {Wheeler, Madelyn L. and Daly, Anne and Evert, Alison and Franz, Marion J. and Geil, Patti and Holzmeister, Lea Ann and Kulkarni, Karmeen and Loghmani, Emily and Ross, Tami A. and Woolf, Patricia},
+  title = {Choose Your Foods: Exchange Lists for Diabetes, Sixth Edition, 2008: Description and Guidelines for Use},
+  journal = {Journal of the American Dietetic Association},
+  volume = {108}, number = {5}, pages = {883--888}, year = {2008},
+  doi = {10.1016/j.jada.2008.02.002}
 }
 
 @article{kdigo2024clinical,
@@ -294,4 +292,120 @@
   author = {{Ultralytics}},
   title = {{YOLO26} Object Detection Model Configuration},
   url = {https://github.com/ultralytics/ultralytics/blob/main/ultralytics/cfg/models/26/yolo26.yaml}
+}
+
+% === Chương 2: Cơ sở lý thuyết (bổ sung) ===
+@report{faoWhoUnu2004,
+  author = {{FAO/WHO/UNU}},
+  title = {Human energy requirements: Report of a Joint FAO/WHO/UNU Expert Consultation},
+  institution = {Food and Agriculture Organization of the United Nations},
+  address = {Rome}, year = {2004}, number = {1}, type = {FAO Food and Nutrition Technical Report Series},
+  url = {https://www.fao.org/4/y5686e/y5686e00.htm}
+}
+
+@report{whoTrs916,
+  author = {{WHO/FAO Expert Consultation}},
+  title = {Diet, Nutrition and the Prevention of Chronic Diseases},
+  institution = {World Health Organization}, address = {Geneva},
+  year = {2003}, type = {WHO Technical Report Series}, number = {916},
+  url = {https://www.fao.org/3/ac911e/ac911e00.htm}
+}
+
+@report{fao2003foodEnergy,
+  author = {{Food and Agriculture Organization of the United Nations}},
+  title = {Food energy -- methods of analysis and conversion factors: Report of a Technical Workshop},
+  institution = {FAO}, address = {Rome}, year = {2003},
+  type = {FAO Food and Nutrition Paper}, number = {77}
+}
+
+@report{whoObesity2000,
+  author = {{World Health Organization}},
+  title = {Obesity: Preventing and Managing the Global Epidemic. Report of a WHO Consultation},
+  institution = {World Health Organization}, address = {Geneva},
+  year = {2000}, type = {WHO Technical Report Series}, number = {894}
+}
+
+@online{ninThapDinhDuong,
+  author = {{Viện Dinh dưỡng Quốc gia}},
+  title = {Tháp dinh dưỡng hợp lý cho người Việt Nam (Chiến lược Quốc gia về Dinh dưỡng giai đoạn 2011--2020, tầm nhìn đến năm 2030)},
+  url = {https://viendinhduong.vn/storage/app/uploads/public/FileUpload/Files/Cac%20Thap%20DD%20hop%20ly%20cho%20nguoi%20VN-phien%20ban%20Tieng%20Anh.pdf},
+  urldate = {2026-12-21}
+}
+
+@report{nhlbi1998obesity,
+  author = {{National Heart, Lung, and Blood Institute}},
+  title = {Clinical Guidelines on the Identification, Evaluation, and Treatment of Overweight and Obesity in Adults: The Evidence Report},
+  institution = {National Institutes of Health}, address = {Bethesda, MD},
+  year = {1998}, type = {NIH Publication}, number = {98-4083}
+}
+
+@article{lecun1998gradient,
+  author = {LeCun, Yann and Bottou, L{\'e}on and Bengio, Yoshua and Haffner, Patrick},
+  title = {Gradient-Based Learning Applied to Document Recognition},
+  journal = {Proceedings of the IEEE}, volume = {86}, number = {11}, pages = {2278--2324}, year = {1998}
+}
+
+@inproceedings{nair2010rectified,
+  author = {Nair, Vinod and Hinton, Geoffrey E.},
+  title = {Rectified Linear Units Improve Restricted Boltzmann Machines},
+  booktitle = {Proceedings of the 27th International Conference on Machine Learning (ICML)},
+  pages = {807--814}, year = {2010}
+}
+
+@inproceedings{lin2014network,
+  author = {Lin, Min and Chen, Qiang and Yan, Shuicheng},
+  title = {Network In Network},
+  booktitle = {International Conference on Learning Representations (ICLR)}, year = {2014}
+}
+
+@inproceedings{ioffe2015batch,
+  author = {Ioffe, Sergey and Szegedy, Christian},
+  title = {Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift},
+  booktitle = {Proceedings of the 32nd International Conference on Machine Learning (ICML)},
+  pages = {448--456}, year = {2015}
+}
+
+@article{srivastava2014dropout,
+  author = {Srivastava, Nitish and Hinton, Geoffrey and Krizhevsky, Alex and Sutskever, Ilya and Salakhutdinov, Ruslan},
+  title = {Dropout: A Simple Way to Prevent Neural Networks from Overfitting},
+  journal = {Journal of Machine Learning Research}, volume = {15}, number = {56}, pages = {1929--1958}, year = {2014}
+}
+
+@misc{howard2017mobilenets,
+  author = {Howard, Andrew G. and Zhu, Menglong and Chen, Bo and Kalenichenko, Dmitry and Wang, Weijun and Weyand, Tobias and Andreetto, Marco and Adam, Hartwig},
+  title = {MobileNets: Efficient Convolutional Neural Networks for Mobile Vision Applications},
+  year = {2017}, eprint = {1704.04861}, archiveprefix = {arXiv}
+}
+
+@inproceedings{hu2018squeeze,
+  author = {Hu, Jie and Shen, Li and Sun, Gang},
+  title = {Squeeze-and-Excitation Networks},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages = {7132--7141}, year = {2018}
+}
+
+@inproceedings{szegedy2016rethinking,
+  author = {Szegedy, Christian and Vanhoucke, Vincent and Ioffe, Sergey and Shlens, Jon and Wojna, Zbigniew},
+  title = {Rethinking the Inception Architecture for Computer Vision},
+  booktitle = {Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages = {2818--2826}, year = {2016}
+}
+
+@inproceedings{yosinski2014transferable,
+  author = {Yosinski, Jason and Clune, Jeff and Bengio, Yoshua and Lipson, Hod},
+  title = {How Transferable Are Features in Deep Neural Networks?},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  volume = {27}, pages = {3320--3328}, year = {2014}
+}
+
+@article{levenshtein1966binary,
+  author = {Levenshtein, Vladimir I.},
+  title = {Binary Codes Capable of Correcting Deletions, Insertions, and Reversals},
+  journal = {Soviet Physics Doklady}, volume = {10}, number = {8}, pages = {707--710}, year = {1966}
+}
+
+@article{everingham2010pascal,
+  author = {Everingham, Mark and Van Gool, Luc and Williams, Christopher K. I. and Winn, John and Zisserman, Andrew},
+  title = {The {PASCAL} Visual Object Classes ({VOC}) Challenge},
+  journal = {International Journal of Computer Vision}, volume = {88}, number = {2}, pages = {303--338}, year = {2010}
 }
