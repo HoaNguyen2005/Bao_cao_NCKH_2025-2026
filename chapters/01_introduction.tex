@@ -1,13 +1,96 @@
 \chapter{MỞ ĐẦU}
 \section{Đặt vấn đề}
+Chế độ ăn uống ảnh hưởng trực tiếp đến sức khỏe con người. Các bệnh lý liên quan đến dinh dưỡng như béo phì, tiểu đường, tim mạch, cao huyết áp, gout và bệnh thận đang gia tăng nhanh chóng, phần lớn bắt nguồn từ thói quen ăn uống thiếu khoa học và thiếu kiểm soát. Với người đang mắc hoặc có nguy cơ mắc các bệnh này, việc theo dõi năng lượng (calo), lipid, sodium và carbohydrate nạp vào mỗi bữa ăn là yêu cầu thiết yếu.
+
+Trong thực tế, các ứng dụng theo dõi dinh dưỡng phổ biến như MyFitnessPal, Yazio hay CalorieMama chủ yếu yêu cầu người dùng nhập tên món ăn hoặc thành phần một cách thủ công. Cách làm này tốn thời gian, dễ sai lệch và khó duy trì lâu dài. Bên cạnh đó, các công cụ này chưa tối ưu cho món ăn Việt Nam và thường dừng lại ở việc tính năng lượng, chưa đối chiếu kết quả với tình trạng sức khỏe cụ thể của từng người dùng.
+
+Sự phát triển của trí tuệ nhân tạo, thị giác máy tính và học sâu (Deep Learning) mở ra khả năng nhận diện thực phẩm trực tiếp từ ảnh chụp. Tuy nhiên, chỉ nhận diện được tên món ăn là chưa đủ để đánh giá dinh dưỡng: hệ thống còn cần biết khối lượng thực tế của khẩu phần và các chỉ số cơ thể của người dùng (chiều cao, cân nặng, tuổi) để tính toán và đưa ra lời khuyên phù hợp.
+
+Xuất phát từ những vấn đề trên, đề tài ``Hệ thống nhận diện thực phẩm và xác định giá trị dinh dưỡng ứng dụng Deep Learning'' đề xuất xây dựng một hệ thống khép kín, từ ảnh đầu vào đến lời khuyên y khoa. Hệ thống kết hợp mô hình YOLO để phát hiện khay thực phẩm và nhãn dán, mô hình học sâu để phân loại thực phẩm, OCR để đọc khối lượng trên nhãn, cùng một bộ máy luật (rule-based engine) để tính BMI, BMR, lượng calo thực tế và sinh lời khuyên. Sản phẩm của đề tài là ứng dụng NutriCare, hỗ trợ người dùng chủ động kiểm soát chế độ dinh dưỡng và phòng ngừa rủi ro sức khỏe.
 \section{Tổng quan tình hình nghiên cứu}
+Nhận diện thực phẩm và ước tính giá trị dinh dưỡng từ ảnh là hướng nghiên cứu nhận được nhiều quan tâm trong những năm gần đây. Mục này khảo sát các công trình tiêu biểu trong và ngoài nước, từ đó chỉ ra khoảng trống mà đề tài hướng tới.
 \subsection{Trong nước}
+Các nghiên cứu trong nước về nhận diện thực phẩm từ ảnh, ước lượng khối lượng và phân tích dinh dưỡng bằng học sâu hiện còn hạn chế. Hai công trình đáng chú ý như sau.
+
+Bài báo \cite{thaiNghe2024fruit} là công trình liên quan trực tiếp nhất đến việc ứng dụng học sâu trong nhận dạng thực phẩm tại Việt Nam. Công trình ``Hệ thống xác định calo trái cây cho người ăn kiêng và vận động viên sử dụng học sâu'' của Nguyen Thai-Nghe, Ngo Quoc-Vi và Nguyen Chi-Ngon (2024), đề xuất một hệ thống xác định calo bằng Deep Learning. Các tác giả sử dụng kiến trúc MobileNetV2 để phân loại 42 lớp, gồm 36 lớp trái cây và rau củ của bộ dữ liệu Kaggle ``Fruit and Vegetable Image Recognition'' cùng 6 loại trái cây phổ biến ở Việt Nam được bổ sung (dừa, mãng cầu, ổi, hồng, bí đỏ, bí đao). Mỗi lớp có 100 ảnh huấn luyện, 10 ảnh kiểm định và 10 ảnh kiểm thử; độ chính xác trên tập kiểm thử đạt 93,48\%. Ảnh được gửi từ ứng dụng di động (Android, iOS) lên máy chủ để phân loại, sau đó hệ thống dùng web-scrap để tra cứu calo và trả kết quả dạng JSON. Hạn chế của công trình là chỉ xử lý trái cây và rau củ đơn lẻ, dùng thông tin dinh dưỡng chuẩn trên 100g, chưa ước lượng khối lượng thực tế và chưa nhận diện được món ăn hỗn hợp.
+
+Bài báo \cite{phan2020food} của Phan A.C., Nguyen T.H., Tran H.D., Nguyen V.H. và Phan T.C. (2020) tập trung đề xuất hệ thống tự động nhận dạng thực phẩm và ước tính giá trị dinh dưỡng nhằm hỗ trợ lập kế hoạch ăn uống lành mạnh. Nhóm tác giả đã xây dựng bộ dữ liệu gồm 17 loại thực phẩm phổ biến được gán nhãn thủ công từ tập ảnh Food-10. Về mặt thuật toán, nghiên cứu ứng dụng mô hình Faster R-CNN kết hợp so sánh hai kiến trúc trích xuất đặc trưng là AlexNet và VGG16, đồng thời thiết kế hệ thống theo mô hình Client-Server để tương tác thực tế với người dùng. Kết quả thực nghiệm cho thấy kiến trúc VGG16 đạt độ chính xác mAP cao nhất là 33,13\% (trên tập dữ liệu phân chia theo tỉ lệ 7:1:2), vượt trội hơn so với AlexNet (27,04\%) với thời gian suy luận trung bình khoảng 0,5 giây/ảnh. Nghiên cứu này đã chứng minh tính khả thi của việc kết hợp mô hình phát hiện đối tượng với cơ sở dữ liệu dinh dưỡng, tạo tiền đề quan trọng cho các ứng dụng theo dõi chế độ ăn uống trên thiết bị di động.
+
+Các công trình trên có ý nghĩa tiên phong trong việc đưa học sâu vào lĩnh vực dinh dưỡng tại Việt Nam. Tuy nhiên, chúng còn hạn chế về tính ứng dụng thực tế: chưa xử lý đa dạng món ăn địa phương, chưa có bộ dữ liệu dinh dưỡng Việt Nam đặc thù, chưa giải quyết tốt bài toán ước lượng khối lượng (mass estimation) và chưa cá nhân hóa kết quả theo người dùng. Đây là các khoảng trống mà đề tài kế thừa và phát triển.
 \subsection{Ngoài nước}
+
+Trên thế giới, các nghiên cứu về ước tính calo và dinh dưỡng từ ảnh đa dạng hơn về kỹ thuật và quy mô dữ liệu.
+
+Bài báo \cite{liang2017ecustfd} của Liang và Li (2017), tập trung xây dựng bộ dữ liệu ECUSTFD gồm 2.978 ảnh của 19 loại thực phẩm, mỗi ảnh có ghi nhận thể tích, khối lượng và một vật chuẩn là đồng xu 1 nhân dân tệ. Với phương pháp đề xuất, người dùng chụp hai ảnh (nhìn từ trên xuống và nhìn ngang); hệ thống dùng Faster R-CNN để phát hiện món ăn và vật chuẩn, dùng thuật toán GrabCut để lấy đường viền, từ đó ước tính thể tích rồi tính calo bằng bảng mật độ và bảng dinh dưỡng. Sai số thể tích trung bình không vượt quá $\pm 20\%$ với hầu hết loại thực phẩm, trừ chuối, nho và mooncake. Hạn chế của công trình là bắt buộc có vật chuẩn trong ảnh và phải chụp hai góc; tập dữ liệu chỉ gồm 19 loại thực phẩm nguyên vẹn (nhiều món Trung Quốc), không có món ăn Việt Nam.
+
+Bài báo \cite{romadhon2023food} của Romadhon, Rahutomo và cộng sự (2023) đề xuất hệ thống nhận diện thực phẩm và ước tính calo dùng mô hình YOLOv8m. Hệ thống phát hiện 13 lớp món ăn Indonesia (như cơm trắng, gà rán, tempe chiên, trứng luộc) từ bộ ảnh tải trên internet; tổng calo được tính bằng cách nhân số vật thể phát hiện với lượng calo cố định của mỗi phần ăn lấy từ FatSecret Indonesia. Trên tập kiểm thử, precision, recall và F1 trung bình lần lượt là 0,94, 0,90 và 0,91; nhưng khi triển khai lên Hugging Face chỉ còn 0,84, 0,32 và 0,41. Hạn chế của công trình là không ước lượng khối lượng thực tế, dữ liệu chỉ gồm món ăn Indonesia, chưa cá nhân hóa theo người dùng và hiệu năng giảm mạnh khi đưa vào môi trường triển khai.
+
+Nghiên cứu \cite{ruede2021pic2kcal} của Ruede và cộng sự (2021) giới thiệu bộ dữ liệu pic2kcal gồm 308.000 ảnh của 70.000 công thức nấu ăn lấy từ một trang web công thức của Đức, với giá trị dinh dưỡng tính bằng cách ghép nguyên liệu với cơ sở dữ liệu dinh dưỡng. Các mô hình ResNet và DenseNet được huấn luyện đa nhiệm (multi-task learning) để đồng thời dự đoán calo, protein, carbohydrate, chất béo và 100 nguyên liệu phổ biến nhất. So với mô hình chỉ dự đoán calo, cách này giảm sai số tương đối 9,9\%. Hạn chế của công trình là ảnh không có thông tin về lượng thức ăn, nên kết quả tốt nhất chỉ đạt khi dự đoán trên 100g (sai số tương đối 0,326) và kém hơn khi dự đoán theo phần ăn (0,623); mô hình cũng dự đoán kém với món có nhiều thành phần như súp.
+
+Từ các công trình trong và ngoài nước, có thể thấy học sâu đã nhận diện thực phẩm từ ảnh với độ chính xác cao, chẳng hạn 93,48\% ở bài \cite{thaiNghe2024fruit} và F1 trung bình 0,91 ở bài \cite{romadhon2023food} trên tập kiểm thử. Kết quả nhận diện thường được kết hợp với bảng dinh dưỡng để tính calo, hoặc được dùng để dự đoán trực tiếp calo và chất dinh dưỡng từ ảnh.
+
+Tuy nhiên, các công trình này vẫn còn những hạn chế đáng kể. Về khối lượng khẩu phần, các hướng hiện có hoặc cần vật chuẩn và nhiều góc chụp, hoặc gán calo cố định theo phần ăn, hoặc dự đoán trên 100g với sai số cao khi tính theo phần, hoặc chưa xử lý vấn đề này. Về dữ liệu, chưa có bộ dữ liệu món ăn Việt Nam đủ đa dạng: công trình trong nước mới bổ sung 6 loại trái cây Việt Nam hoặc dùng ảnh từ bộ Food-101, còn các công trình nước ngoài dùng món ăn Trung Quốc, Indonesia hoặc công thức nấu ăn của Đức. Bên cạnh đó, các công trình dừng ở calo và chất dinh dưỡng, chưa kết hợp chỉ số cơ thể (BMI, BMR) và tình trạng bệnh lý của người dùng.
+
+Trước những hạn chế đó, đề tài đề xuất một hướng tiếp cận khác. Khối lượng được đọc trực tiếp từ nhãn dán trên khay bằng OCR thay vì ước đoán từ hình ảnh, nên không cần vật chuẩn hay nhiều góc chụp. Về nhận diện và dữ liệu, YOLO tách vùng khay và nhãn, mô hình học sâu phân loại 50 loại thực phẩm, với danh mục nhãn tiếng Việt và bảng dinh dưỡng dựa trên tài liệu của Viện Dinh dưỡng Quốc gia. Về cá nhân hóa, bộ máy luật tính BMI, BMR, lượng calo thực tế và đối chiếu với khuyến nghị y khoa cho các bệnh lý mãn tính cụ thể. Cuối cùng, hệ thống được triển khai thành ứng dụng NutriCare trên Android và được đánh giá cả về độ chính xác mô hình lẫn tốc độ, độ tin cậy khi chạy thực tế.
+
 \section{Tính cấp thiết của đề tài}
+
+\subsection{Tính cấp bách của đề tài}
+Tỷ lệ người mắc các bệnh mãn tính liên quan đến dinh dưỡng như béo phì, tiểu đường, tim mạch và cao huyết áp đang tăng nhanh. Người dân, đặc biệt là người bệnh, cần một cách theo dõi dinh dưỡng nhanh, chính xác và tiện lợi trên thiết bị di động mà không đòi hỏi kiến thức chuyên sâu. Các ứng dụng hiện có (MyFitnessPal, Yazio, CalorieMama) vẫn yêu cầu nhập thủ công, chưa tối ưu cho món ăn Việt Nam và chưa tự động cảnh báo theo bệnh lý từ hình ảnh.
+
+\subsection{Ý nghĩa lý luận}
+Đề tài làm rõ cách tích hợp dữ liệu dinh dưỡng với kết quả nhận diện để tính toán năng lượng và các chất dinh dưỡng tương ứng, đồng thời đề xuất mô hình tổng thể cho một hệ thống phân tích dinh dưỡng tự động dựa trên ảnh chụp thực tế. Kết quả có thể làm nền tảng cho các nghiên cứu tiếp theo về AI trong dinh dưỡng học, sức khỏe số và hệ thống khuyến nghị thông minh.
+
+\subsection{Ý nghĩa thực tiễn}
+Đối với cá nhân: chụp ảnh bữa ăn để nhận diện món, ước tính năng lượng, xem thành phần dinh dưỡng và theo dõi khẩu phần hằng ngày. Đối với bác sĩ và chuyên gia dinh dưỡng: có dữ liệu tham khảo nhanh để tư vấn và theo dõi chế độ ăn của bệnh nhân. Đối với xã hội: góp phần xây dựng thói quen ăn uống khoa học, phòng ngừa bệnh liên quan đến dinh dưỡng và giảm gánh nặng chi phí y tế.
+
+\subsection{Cơ sở khoa học}
+Các công trình đã có chủ yếu tập trung vào nhận diện thực phẩm và tính năng lượng, ít phân tích chi tiết các nhóm chất như lipid, sodium, carbohydrate, và chưa tích hợp chỉ số cá nhân (BMI, BMR) hay quy tắc y khoa vào kết quả. Việc ứng dụng học sâu cho nhận diện món ăn và ước lượng dinh dưỡng tự động trong bối cảnh dữ liệu thực phẩm Việt Nam vẫn còn hạn chế.
+
 \section{Mục tiêu của đề tài}
 \subsection{Mục tiêu chung}
+Xây dựng một hệ thống thông minh ứng dụng Deep Learning có khả năng nhận diện thực phẩm từ ảnh, xác định khối lượng và giá trị dinh dưỡng thực tế, đồng thời đối chiếu với chỉ số sinh trắc và bệnh lý của người dùng để đưa ra khuyến nghị, cảnh báo về mức độ phù hợp của món ăn (như béo phì, cao huyết áp, tim mạch, ...). Hệ thống hỗ trợ người dùng chủ động kiểm soát chế độ dinh dưỡng cá nhân và phòng ngừa rủi ro sức khỏe.
+
 \subsection{Mục tiêu cụ thể}
+  \begin{enumerate}
+    \item Thu thập và xử lý hai tập dữ liệu: ảnh của 50 loại thực phẩm để huấn luyện mô hình phân loại, và ảnh các khay thực phẩm có nhãn mác (khối lượng tịnh, giá bán...) tại siêu thị, cửa hàng tiện lợi để huấn luyện mô hình phát hiện đối tượng, với nhãn ở nhiều điều kiện khác nhau đảm bảo chất lượng dữ liệu đầu vào cho huấn luyện và đánh giá mô hình.
+    \item Huấn luyện mô hình YOLO để phát hiện và cắt vùng khay thực phẩm và vùng nhãn dán trong ảnh.
+    \item Huấn luyện mô hình học sâu để phân loại 50 loại thực phẩm với độ chính xác cao, tốc độ xử lý phù hợp cho thiết bị di động.
+    \item Tích hợp OCR chạy trên Android để trích xuất khối lượng (gram) từ nhãn dán.
+    \item Xây dựng cơ sở dữ liệu dinh dưỡng (năng lượng, lipid, sodium, carbohydrate trên 100g) gắn với danh mục 50 nhãn thực phẩm tiếng Việt, dựa trên tài liệu của Viện Dinh dưỡng Quốc gia.
+    \item Xây dựng module chuyên gia (rule-based engine) tính BMI, BMR, lượng calo thực tế của khẩu phần và sinh lời khuyên y khoa theo tập luật cho từng bệnh lý.
+    \item Xây dựng backend tích hợp toàn bộ luồng xử lý và trả kết quả dạng JSON, cùng ứng dụng di động NutriCare cho phép thiết lập hồ sơ sức khỏe, chụp ảnh, xem bảng dinh dưỡng và cảnh báo.
+    \item Đánh giá hệ thống qua độ chính xác nhận diện, sai số khối lượng và dinh dưỡng, tính hợp lý của cảnh báo và tốc độ phản hồi.
+  \end{enumerate}
 \section{Đối tượng và phạm vi nghiên cứu}
+
 \subsection{Đối tượng nghiên cứu}
+\textbf{Kỹ thuật thị giác máy tính và học sâu:} phát hiện đối tượng (YOLO) để tách khay thực phẩm và nhãn dán; phân loại ảnh (các mô hình học sâu) để xác định loại thực phẩm xuất hiện trong ảnh; nhận dạng ký tự quang học (OCR) để đọc khối lượng trên nhãn.
+
+\textbf{Về dữ liệu:} bộ ảnh gồm 50 loại thực phẩm, gán nhãn theo danh mục tiếng Việt; bộ ảnh các khay thực phẩm có nhãn mác (khối lượng tịnh, giá bán...) thu thập tại siêu thị và cửa hàng tiện lợi; cùng cơ sở dữ liệu dinh dưỡng tích hợp, ánh xạ nhãn thực phẩm sang các chỉ số cốt lõi (calo, lipid, sodium, carbohydrate) trên 100g.
+
+\textbf{Về logic phân tích và cảnh báo:} các công thức BMI, BMR và tập luật dựa trên khuyến nghị y khoa (Bộ Y tế, WHO/FAO) để đối chiếu hàm lượng dinh dưỡng với tình trạng sức khỏe của người dùng, từ đó kết luận mức độ phù hợp hoặc cảnh báo đối với các bệnh lý mãn tính như béo phì, cao huyết áp, tim mạch.
 \subsection{Phạm vi nghiên cứu}
+\begin{itemize}
+    \item \textbf{Chức năng:} xây dựng nguyên mẫu (prototype) xử lý theo chuỗi khép kín: tải ảnh đầu vào, phát hiện và phân loại thực phẩm, đọc khối lượng từ nhãn, tính dinh dưỡng thực tế và đưa ra cảnh báo, khuyến nghị theo bệnh lý.
+    \item \textbf{Thực phẩm:} giới hạn ở 50 loại thực phẩm tươi phổ biến hằng ngày, gồm thịt và trứng, thủy hải sản, trái cây, rau củ, nấm và hạt (danh mục chi tiết 50 lớp được trình bày ở Chương 4). Thực phẩm được bày trên khay có nhãn mác (khối lượng tịnh, giá bán...) như tại siêu thị, cửa hàng tiện lợi.
+    \item \textbf{Ngoài phạm vi:} món ăn chế biến phức tạp, món hỗn hợp hoặc nhiều lớp thành phần khó tách biệt, gia vị và nước sốt.
+    \item \textbf{Dữ liệu và thử nghiệm:} bộ dữ liệu gồm 50 lớp, mỗi lớp lưu trong một thư mục riêng, dùng để huấn luyện và đánh giá mô hình phân loại, cùng bộ ảnh các khay thực phẩm có nhãn mác (khối lượng tịnh, giá bán...) thu thập tại siêu thị và cửa hàng tiện lợi, dùng để huấn luyện mô hình phát hiện khay và nhãn.
+    \item \textbf{Bệnh lý:} đánh giá mức độ phù hợp của món ăn với một số bệnh mãn tính phổ biến (béo phì, cao huyết áp) dựa trên các chỉ số dinh dưỡng cốt lõi. Kết quả mang tính hỗ trợ, không thay thế phác đồ điều trị của bác sĩ.
+\end{itemize}
 \section{Cách tiếp cận và phương pháp nghiên cứu}
+\subsection{Cách tiếp cận}
+\begin{itemize}
+  \item \textbf{Liên ngành:} kết hợp cơ sở lý thuyết dinh dưỡng và khuyến nghị y khoa chính thống (giảm sodium cho người cao huyết áp, kiểm soát calo và lipid cho người béo phì theo Bộ Y tế và WHO/FAO) với các mô hình học sâu trong thị giác máy tính.
+  \item \textbf{Thực tiễn:} xuất phát từ nhu cầu theo dõi chế độ ăn của người bệnh mãn tính tại Việt Nam, nơi các ứng dụng hiện có chưa đáp ứng đủ.
+  \item \textbf{Giải pháp và công nghệ:} hệ thống gồm hai module. Module Trí tuệ nhân tạo (AI Engine) nhận ảnh từ camera, dùng YOLO tách vùng khay thực phẩm và vùng nhãn dán; một mô hình học sâu phân loại thực phẩm; OCR trích xuất khối lượng. Module Chuyên gia (Rule-based Engine) đồng bộ nhãn thực phẩm, khối lượng và dữ liệu sinh trắc của người dùng (chiều cao, cân nặng, tuổi) để tính BMI, BMR và calo thực tế, sau đó hệ thống luật sinh lời khuyên y khoa. Kết quả được đóng gói dạng JSON trả về ứng dụng.
+  \item \textbf{Thử nghiệm - ứng dụng:} triển khai một ứng dụng nguyên mẫu (prototype) hoàn chỉnh. Hệ thống được thử nghiệm trong điều kiện thực tế và đánh giá nghiêm ngặt qua các tiêu chí: độ chính xác của mô hình nhận diện AI, tính hợp lý và độ tin cậy của các cảnh báo bệnh lý phát ra, cùng tốc độ phản hồi của hệ thống. Kết quả thử nghiệm là cơ sở quan trọng để hoàn thiện giải pháp và định hướng mở rộng thành một trợ lý sức khỏe số phục vụ cộng đồng.
+\end{itemize}
+\subsection{Phương pháp nghiên cứu}
+\begin{itemize}
+  \item \textbf{Thu thập dữ liệu:} xây dựng bộ dữ liệu ảnh gồm 50 lớp thực phẩm (mỗi lớp một thư mục) để huấn luyện mô hình phân loại, và bộ ảnh các khay thực phẩm có nhãn mác (khối lượng tịnh, giá bán...) thu thập tại siêu thị, cửa hàng tiện lợi để huấn luyện mô hình phát hiện khay và nhãn. Chuẩn hóa và gán nhãn dinh dưỡng dựa trên nguồn uy tín (USDA, FDC, tài liệu của Viện Dinh dưỡng Quốc gia).
+  \item \textbf{Phân tích và tổng hợp:} hệ thống hóa lý thuyết về các kiến trúc mạng cho phân loại ảnh (các mô hình học sâu) và phát hiện đối tượng (YOLO) để chọn mô hình phù hợp với thiết bị di động.
+  \item \textbf{Thực nghiệm huấn luyện mô hình:} huấn luyện YOLO và mô hình phân loại ảnh bằng học chuyển giao (transfer learning), tinh chỉnh siêu tham số và kiểm tra trên tập kiểm thử.
+  \item \textbf{Phương pháp chuyên gia:} chuyển các khuyến nghị dinh dưỡng y khoa thành hệ thống quy tắc logic và ngưỡng định lượng tại backend.
+  \item \textbf{Phân tích so sánh và đánh giá:} so sánh các mô hình ứng viên; đánh giá hệ thống bằng độ chính xác nhận diện, độ chính xác đọc khối lượng, sai số dinh dưỡng, tính hợp lý của cảnh báo và thời gian phản hồi.
+\end{itemize}
