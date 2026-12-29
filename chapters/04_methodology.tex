@@ -8,29 +8,29 @@ Dữ liệu hình ảnh giữ vai trò then chốt quyết định chất lượ
 
 \subsection{Tập dữ liệu hình ảnh thực phẩm Việt Nam}
 
-Nhằm đáp ứng yêu cầu nhận diện chính xác các nguyên liệu trong bữa ăn gia đình và thực đơn dinh dưỡng cho bệnh nhân béo phì, cao huyết áp, nhóm nghiên cứu đã xây dựng tập dữ liệu thực phẩm chuẩn hóa mang tên \textbf{Dataset\_Master} gồm \textbf{47 lớp đối tượng} đặc trưng với tổng số \textbf{16.121 hình ảnh}.
+Nhằm đáp ứng yêu cầu nhận diện chính xác các nguyên liệu trong bữa ăn gia đình và thực đơn dinh dưỡng cho bệnh nhân béo phì, cao huyết áp, nhóm nghiên cứu đã xây dựng tập dữ liệu thực phẩm tổng hợp mang tên \textbf{Dataset\_Combined} gồm \textbf{47 lớp đối tượng} đặc trưng với tổng số \textbf{8.342 hình ảnh} tự nhiên chất lượng cao.
 
 \subsubsection{Nguồn gốc và phương thức thu thập}
-Quá trình xây dựng tập dữ liệu được tiến hành qua hai giai đoạn kế tiếp nhau:
+Tập dữ liệu được xây dựng kết hợp giữa hai phương thức thu thập nhằm bảo đảm tính phong phú và tính thực tế:
 \begin{enumerate}[leftmargin=0.8cm, itemsep=2pt, topsep=2pt]
-    \item \textbf{Thu thập dữ liệu gốc đa nguồn:} Nhóm nghiên cứu kết hợp giữa ghi hình thực tế (\textit{in-the-wild}) bằng điện thoại thông minh tại các siêu thị lớn ở Thành phố Cần Thơ (Co.opmart, WinMart, Bách Hóa Xanh, Go!) và khai thác các bộ dữ liệu mở uy tín trên Kaggle, Roboflow Universe. Dữ liệu gốc thu được gồm $7.459$ hình ảnh, phản ánh chân thực các điều kiện bất lợi như: ánh sáng nhân tạo, góc nghiêng $45^\circ\text{--}90^\circ$, bề mặt khay xốp bọc màng co PE gây vệt phản quang chói sáng, hoặc hơi nước ngưng tụ.
-    \item \textbf{Cân bằng mẫu bằng kỹ thuật tăng cường dữ liệu (Oversampling via Augmentation):} Trong tập dữ liệu gốc ban đầu, hiện tượng mất cân bằng số lượng giữa các lớp là không thể tránh khỏi (dao động từ $100$ ảnh đối với lớp \textit{ếch} cho đến $343$ ảnh đối với lớp \textit{cải xanh}). Nếu huấn luyện trực tiếp, mô hình học sâu sẽ có xu hướng thiên lệch (\textit{bias}) về các lớp đa số và giảm độ nhạy (\textit{recall}) trên các lớp thiểu số. Để khắc phục triệt để, nhóm nghiên cứu lấy ngưỡng cực đại của lớp chiếm đa số ($N_{\max} = 343$ ảnh) làm mốc chuẩn, sau đó áp dụng chiến lược tăng cường dữ liệu định hướng (\textit{targeted augmentation} gồm xoay ngẫu nhiên, lật đối xứng, biến đổi độ sáng, độ tương phản và thêm nhiễu quang học) để nhân bản mẫu cho các lớp thiểu số. Kết quả tạo nên tập dữ liệu tổng thể \textbf{Dataset\_Master} hoàn toàn cân bằng với đúng \textbf{343 ảnh cho mỗi lớp} trong tổng số 47 lớp.
+    \item \textbf{Dữ liệu thực nghiệm thực địa (In-the-wild Supermarket Capture):} Các thành viên nhóm nghiên cứu trực tiếp ghi hình thực tế tại các hệ thống siêu thị và chuỗi bán lẻ nông sản, thực phẩm lớn trên địa bàn Thành phố Cần Thơ (như Co.opmart, WinMart, Bách Hóa Xanh, Go!). Hình ảnh được chụp bằng camera điện thoại thông minh ở nhiều khoảng cách ($20\text{--}50\text{ cm}$), góc chụp đa dạng (chụp thẳng từ trên xuống $90^\circ$ và chụp nghiêng $45^\circ$), dưới điều kiện ánh sáng tự nhiên lẫn hệ thống đèn huỳnh quang siêu thị. Dữ liệu phản ánh chân thực các thách thức môi trường thực tế như: bề mặt khay thực phẩm bị bọc màng co PE gây vệt phản quang (chói sáng), hơi nước ngưng tụ trên màng bọc, hoặc tem nhãn bị gập nếp.
+    \item \textbf{Dữ liệu mở chọn lọc (Curated Open Datasets):} Thu thập và tinh tuyển từ các bộ dữ liệu cộng đồng trên nền tảng Kaggle và Roboflow Universe. Toàn bộ hình ảnh từ nguồn mở đều trải qua khâu thẩm định và làm sạch thủ công (\textit{data cleaning}) nhằm loại bỏ các ảnh không đúng đặc trưng ẩm thực Việt Nam, ảnh mờ nhiễu hoặc có độ phân giải quá thấp.
 \end{enumerate}
 
 \subsubsection{Phân loại danh mục theo nhóm dinh dưỡng}
 Để phục vụ việc liên kết với cơ sở dữ liệu dinh dưỡng y khoa và tính toán khẩu phần theo các chế độ ăn chuyên biệt (như chế độ ăn giảm natri DASH cho người cao huyết áp hoặc kiểm soát năng lượng cho người béo phì), 47 lớp thực phẩm được cấu trúc thành 4 nhóm dinh dưỡng chính:
 \begin{itemize}[leftmargin=0.8cm, label=\textbullet, itemsep=2pt, topsep=2pt]
-    \item \textbf{Nhóm Thịt, Thủy hải sản và Trứng (13 lớp -- 4.459 ảnh):} Cung cấp nguồn đạm (protein) và chất béo. Bao gồm các loại thịt gia súc, gia cầm (\textit{thịt bò, thịt heo, thịt gà, ếch, trứng}) và thủy hải sản giàu axit béo omega-3 (\textit{cá lóc, cá điêu hồng, cá thu, cá ngừ, cá hồi, tôm, mực, bạch tuộc}). Việc nhận diện chính xác nhóm này giúp phân biệt nguồn đạm có lợi và kiểm soát lượng chất béo bão hòa.
-    \item \textbf{Nhóm Rau, Củ quả và Nấm (17 lớp -- 5.831 ảnh):} Cung cấp chất xơ, vitamin, kali và khoáng chất, đóng vai trò then chốt trong hạ áp và giảm tải calo. Gồm các loại rau lá (\textit{cải xanh, bắp cải, rau muống, súp lơ}), củ quả (\textit{khoai tây, khoai lang, khổ qua, ớt chuông, bí đỏ, bầu, cà chua, cà rốt, dưa leo, ngô}) và nấm tươi (\textit{nấm kim châm, nấm đùi gà, nấm rơm}).
-    \item \textbf{Nhóm Trái cây tươi (15 lớp -- 5.145 ảnh):} Cung cấp vi chất dinh dưỡng và chất chống oxy hóa tự nhiên (\textit{cam, lê, thanh long, đu đủ, nho, chôm chôm, xoài, vải, ổi, sầu riêng, dâu tây, bơ, dưa hấu, chuối, táo}). Phân loại nhóm này hỗ trợ kiểm soát chỉ số đường huyết (Glycemic Index - GI) ở bệnh nhân thừa cân.
-    \item \textbf{Nhóm Hạt dinh dưỡng (2 lớp -- 686 ảnh):} Cung cấp chất béo chưa bão hòa đơn và đa có lợi cho tim mạch (\textit{hạnh nhân, óc chó}).
+    \item \textbf{Nhóm Thịt, Thủy hải sản và Trứng (13 lớp -- 2.134 ảnh):} Cung cấp nguồn đạm (protein) và chất béo. Bao gồm các loại thịt gia súc, gia cầm (\textit{thịt bò, thịt heo, thịt gà, ếch, trứng}) và thủy hải sản giàu axit béo omega-3 (\textit{cá lóc, cá điêu hồng, cá thu, cá ngừ, cá hồi, tôm, mực, bạch tuộc}). Việc nhận diện chính xác nhóm này giúp phân biệt nguồn đạm có lợi và kiểm soát lượng chất béo bão hòa.
+    \item \textbf{Nhóm Rau, Củ quả và Nấm (17 lớp -- 3.291 ảnh):} Cung cấp chất xơ, vitamin, kali và khoáng chất, đóng vai trò then chốt trong hạ áp và giảm tải calo. Gồm các loại rau lá (\textit{cải xanh, bắp cải, rau muống, súp lơ}), củ quả (\textit{khoai tây, khoai lang, khổ qua, ớt chuông, bí đỏ, bầu, cà chua, cà rốt, dưa leo, ngô}) và nấm tươi (\textit{nấm kim châm, nấm đùi gà, nấm rơm}).
+    \item \textbf{Nhóm Trái cây tươi (15 lớp -- 2.644 ảnh):} Cung cấp vi chất dinh dưỡng và chất chống oxy hóa tự nhiên (\textit{cam, lê, thanh long, đu đủ, nho, chôm chôm, xoài, vải, ổi, sầu riêng, dâu tây, bơ, dưa hấu, chuối, táo}). Phân loại nhóm này hỗ trợ kiểm soát chỉ số đường huyết (Glycemic Index - GI) ở bệnh nhân thừa cân.
+    \item \textbf{Nhóm Hạt dinh dưỡng (2 lớp -- 273 ảnh):} Cung cấp chất béo chưa bão hòa đơn và đa có lợi cho tim mạch (\textit{hạnh nhân, óc chó}).
 \end{itemize}
 
-Bảng~\ref{tab:dataset_categories_summary} tổng hợp phân bố số lượng ảnh theo 4 nhóm dinh dưỡng chính sau khi đã chuẩn hóa cân bằng mẫu.
+Bảng~\ref{tab:dataset_categories_summary} tổng hợp phân bố số lượng ảnh theo 4 nhóm dinh dưỡng chính trong tập dữ liệu.
 
 \begin{table}[htbp]
 \centering
-\caption{Tổng hợp phân bố tập dữ liệu chuẩn hóa theo nhóm dinh dưỡng}
+\caption{Tổng hợp phân bố tập dữ liệu theo nhóm dinh dưỡng (Dataset\_Combined)}
 \label{tab:dataset_categories_summary}
 \small
 \renewcommand{\arraystretch}{1.2}
@@ -38,24 +38,24 @@ Bảng~\ref{tab:dataset_categories_summary} tổng hợp phân bố số lượn
 \hline
 \textbf{Nhóm dinh dưỡng} & \textbf{Số lớp} & \textbf{Số lượng ảnh} & \textbf{Tỷ lệ (\%)} \\
 \hline
-Thịt, Thủy hải sản \& Trứng & 13 & 4.459 & 27,66\% \\
-Rau xanh, Củ quả \& Nấm & 17 & 5.831 & 36,17\% \\
-Trái cây tươi & 15 & 5.145 & 31,92\% \\
-Hạt dinh dưỡng & 2 & 686 & 4,25\% \\
+Thịt, Thủy hải sản \& Trứng & 13 & 2.134 & 25,58\% \\
+Rau xanh, Củ quả \& Nấm & 17 & 3.291 & 39,45\% \\
+Trái cây tươi & 15 & 2.644 & 31,69\% \\
+Hạt dinh dưỡng & 2 & 273 & 3,28\% \\
 \hline
-\textbf{Tổng cộng} & \textbf{47} & \textbf{16.121} & \textbf{100,00\%} \\
+\textbf{Tổng cộng} & \textbf{47} & \textbf{8.342} & \textbf{100,00\%} \\
 \hline
 \end{tabularx}
 \end{table}
 
 \subsubsection{Đặc trưng phân bố và chi tiết các lớp}
-Tập dữ liệu ghi nhận định dạng ảnh chủ đạo là JPEG (chiếm 97,9\%) và PNG (chiếm 2,1\%). Độ phân giải của ảnh gốc biến thiên từ các ảnh thu thập web ($176 \times 164$ pixels) đến các ảnh chụp độ nét cao từ cảm biến smartphone ($4032 \times 3840$ pixels), với độ phân giải trung bình đạt $735 \times 791$ pixels. Sự đa dạng này giúp mô hình không bị phụ thuộc vào một độ phân giải cố định, tăng khả năng khái quát hóa khi triển khai thực tế.
+Tập dữ liệu ghi nhận định dạng ảnh chủ đạo là JPEG (chiếm 98,0\%) và PNG (chiếm 2,0\%). Độ phân giải của ảnh gốc phân bổ linh hoạt với giá trị trung bình đạt $741 \times 798$ pixels (dao động từ các ảnh web độ phân giải trung bình đến các ảnh chụp camera smartphone chất lượng cao $4000 \times 4032$ pixels). Sự đa dạng này giúp mô hình thích nghi tốt với nhiều điều kiện độ nét khác nhau khi triển khai ứng dụng thực tế.
 
-Nhờ chiến lược oversampling, toàn bộ 47 lớp đối tượng đều đạt quy mô đồng nhất là $343$ ảnh/lớp, giúp triệt tiêu hoàn toàn sự mất cân bằng dữ liệu. Bảng~\ref{tab:dataset_distribution} liệt kê chi tiết danh mục 47 lớp thực phẩm đã được chuẩn hóa trong nghiên cứu.
+Số lượng ảnh trung bình đạt $177,5$ ảnh/lớp, trung vị đạt $170,0$ ảnh/lớp. Lớp có số lượng ảnh lớn nhất là cải xanh ($343$ ảnh) và lớp có số lượng ảnh ít nhất là ếch ($100$ ảnh). Tất cả các lớp đều đảm bảo đạt ngưỡng tối thiểu từ $100$ ảnh trở lên, tạo tiền đề vững chắc cho việc huấn luyện học chuyển giao (Transfer Learning). Bảng~\ref{tab:dataset_distribution} liệt kê chi tiết số lượng hình ảnh của toàn bộ 47 lớp thực phẩm trong nghiên cứu.
 
 \begin{table}[htbp]
 \centering
-\caption{Thống kê chi tiết danh mục 47 lớp thực phẩm chuẩn hóa (Dataset\_Master)}
+\caption{Thống kê chi tiết số lượng hình ảnh 47 lớp thực phẩm (Dataset\_Combined)}
 \label{tab:dataset_distribution}
 \footnotesize
 \renewcommand{\arraystretch}{1.15}
@@ -63,42 +63,42 @@ Nhờ chiến lược oversampling, toàn bộ 47 lớp đối tượng đều �
 \hline
 \textbf{Tên lớp thực phẩm} & \textbf{Số lượng} & \textbf{Tên lớp thực phẩm} & \textbf{Số lượng} \\
 \hline
-Bạch tuộc (\textit{bach\_tuoc}) & 343 & Khoai tây (\textit{khoai\_tay}) & 343 \\
-Bắp cải (\textit{bap\_cai}) & 343 & Lê (\textit{le}) & 343 \\
-Bầu (\textit{bau}) & 343 & Mực (\textit{muc}) & 343 \\
-Bí đỏ (\textit{bi\_do}) & 343 & Nấm đùi gà (\textit{nam\_dui\_ga}) & 343 \\
-Bơ (\textit{bo}) & 343 & Nấm kim châm (\textit{nam\_kim\_cham}) & 343 \\
-Cà chua (\textit{ca\_chua}) & 343 & Nấm rơm (\textit{nam\_rom}) & 343 \\
-Cá điêu hồng (\textit{ca\_dieu\_hong}) & 343 & Ngô/Bắp (\textit{ngo}) & 343 \\
-Cá hồi (\textit{ca\_hoi}) & 343 & Nho (\textit{nho}) & 343 \\
-Cá lóc (\textit{ca\_loc}) & 343 & Óc chó (\textit{oc\_cho}) & 343 \\
-Cá ngừ (\textit{ca\_ngu}) & 343 & Ổi (\textit{oi}) & 343 \\
-Cà rốt (\textit{ca\_rot}) & 343 & Ớt chuông (\textit{ot\_chuong}) & 343 \\
-Cá thu (\textit{ca\_thu}) & 343 & Rau muống (\textit{rau\_muong}) & 343 \\
-Cải xanh (\textit{cai\_xanh}) & 343 & Sầu riêng (\textit{sau\_rieng}) & 343 \\
-Cam (\textit{cam}) & 343 & Súp lơ (\textit{sup\_lo}) & 343 \\
-Chôm chôm (\textit{chom\_chom}) & 343 & Táo (\textit{tao}) & 343 \\
-Chuối (\textit{chuoi}) & 343 & Thanh long (\textit{thanh\_long}) & 343 \\
-Dâu tây (\textit{dau\_tay}) & 343 & Thịt bò (\textit{thit\_bo}) & 343 \\
-Đu đủ (\textit{du\_du}) & 343 & Thịt gà (\textit{thit\_ga}) & 343 \\
-Dưa hấu (\textit{dua\_hau}) & 343 & Thịt heo (\textit{thit\_heo}) & 343 \\
-Dưa leo (\textit{dua\_leo}) & 343 & Tôm (\textit{tom}) & 343 \\
-Ếch (\textit{ech}) & 343 & Trứng (\textit{trung}) & 343 \\
-Hạnh nhân (\textit{hanh\_nhan}) & 343 & Vải (\textit{vai}) & 343 \\
-Khổ qua (\textit{kho\_qua}) & 343 & Xoài (\textit{xoai}) & 343 \\
-Khoai lang (\textit{khoai\_lang}) & 343 & & \\
+Cải xanh (\textit{cai\_xanh}) & 343 & Cá điêu hồng (\textit{ca\_dieu\_hong}) & 170 \\
+Táo (\textit{tao}) & 308 & Xoài (\textit{xoai}) & 168 \\
+Chuối (\textit{chuoi}) & 263 & Vải (\textit{vai}) & 165 \\
+Thịt bò (\textit{thit\_bo}) & 261 & Ổi (\textit{oi}) & 154 \\
+Khoai tây (\textit{khoai\_tay}) & 260 & Rau muống (\textit{rau\_muong}) & 152 \\
+Cam (\textit{cam}) & 250 & Bầu (\textit{bau}) & 139 \\
+Lê (\textit{le}) & 237 & Óc chó (\textit{oc\_cho}) & 137 \\
+Dưa leo (\textit{dua\_leo}) & 233 & Ngô/Bắp (\textit{ngo}) & 136 \\
+Thanh long (\textit{thanh\_long}) & 222 & Hạnh nhân (\textit{hanh\_nhan}) & 136 \\
+Nấm kim châm (\textit{nam\_kim\_cham}) & 221 & Cà rốt (\textit{ca\_rot}) & 135 \\
+Mực (\textit{muc}) & 213 & Sầu riêng (\textit{sau\_rieng}) & 133 \\
+Khổ qua (\textit{kho\_qua}) & 209 & Dâu tây (\textit{dau\_tay}) & 130 \\
+Ớt chuông (\textit{ot\_chuong}) & 208 & Bơ (\textit{bo}) & 129 \\
+Bạch tuộc (\textit{bach\_tuoc}) & 206 & Cá thu (\textit{ca\_thu}) & 128 \\
+Súp lơ (\textit{sup\_lo}) & 200 & Nấm đùi gà (\textit{nam\_dui\_ga}) & 126 \\
+Đu đủ (\textit{du\_du}) & 200 & Cá ngừ (\textit{ca\_ngu}) & 125 \\
+Cá hồi (\textit{ca\_hoi}) & 199 & Nấm rơm (\textit{nam\_rom}) & 121 \\
+Cá lóc (\textit{ca\_loc}) & 194 & Dưa hấu (\textit{dua\_hau}) & 119 \\
+Bí đỏ (\textit{bi\_do}) & 186 & Tôm (\textit{tom}) & 113 \\
+Nho (\textit{nho}) & 184 & Thịt gà (\textit{thit\_ga}) & 113 \\
+Chôm chôm (\textit{chom\_chom}) & 182 & Trứng (\textit{trung}) & 109 \\
+Bắp cải (\textit{bap\_cai}) & 179 & Thịt heo (\textit{thit\_heo}) & 103 \\
+Cà chua (\textit{ca\_chua}) & 173 & Ếch (\textit{ech}) & 100 \\
+Khoai lang (\textit{khoai\_lang}) & 170 & & \\
 \hline
-\multicolumn{2}{|l|}{\textbf{Tổng số lớp: 47}} & \multicolumn{2}{r|}{\textbf{Tổng số hình ảnh: 16.121}} \\
+\multicolumn{2}{|l|}{\textbf{Tổng số lớp: 47}} & \multicolumn{2}{r|}{\textbf{Tổng số hình ảnh: 8.342}} \\
 \hline
 \end{tabularx}
 \end{table}
 
 \subsubsection{Phân chia tập dữ liệu (Dataset Splitting)}
-Nhằm đánh giá khách quan hiệu năng và hạn chế hiện tượng học vẹt (overfitting), tập dữ liệu được phân chia theo phương pháp lấy mẫu phân tầng (\textit{Stratified Split}) với tỷ lệ chuẩn $70\% - 15\% - 15\%$. Vì toàn bộ 47 lớp đối tượng đã được cân bằng đồng đều ở mức 343 ảnh/lớp, việc phân chia đảm bảo mỗi lớp đều có chính xác $240$ ảnh cho tập huấn luyện, $51$ ảnh cho tập kiểm định và $52$ ảnh cho tập kiểm thử:
+Nhằm đánh giá khách quan hiệu năng và hạn chế hiện tượng học vẹt (overfitting), tập dữ liệu được phân chia theo phương pháp lấy mẫu phân tầng (\textit{Stratified Split}) với tỷ lệ chuẩn $70\% - 15\% - 15\%$, đảm bảo tỷ lệ phân bố của từng lớp được bảo toàn nhất quán qua cả 3 tập con:
 \begin{itemize}[leftmargin=0.8cm, label=\textbullet, itemsep=2pt, topsep=2pt]
-    \item \textbf{Tập Huấn luyện (Training Set - 70\%):} Bao gồm $11.280$ hình ảnh ($240\text{ ảnh/lớp} \times 47\text{ lớp}$), dùng để cập nhật trọng số mạng nơ-ron qua thuật toán lan truyền ngược.
-    \item \textbf{Tập Kiểm định (Validation Set - 15\%):} Bao gồm $2.397$ hình ảnh ($51\text{ ảnh/lớp} \times 47\text{ lớp}$), dùng để giám sát hàm mất mát (loss), điều chỉnh siêu tham số và áp dụng cơ chế dừng sớm (\textit{Early Stopping}).
-    \item \textbf{Tập Kiểm thử (Test Set - 15\%):} Bao gồm $2.444$ hình ảnh ($52\text{ ảnh/lớp} \times 47\text{ lớp}$), hoàn toàn không tham gia vào quá trình huấn luyện, dùng để đánh giá độ chính xác cuối cùng của mô hình.
+    \item \textbf{Tập Huấn luyện (Training Set - 70\%):} Bao gồm $5.839$ hình ảnh, dùng để cập nhật trọng số mạng nơ-ron qua thuật toán lan truyền ngược kết hợp tăng cường dữ liệu thời gian thực.
+    \item \textbf{Tập Kiểm định (Validation Set - 15\%):} Bao gồm $1.251$ hình ảnh, dùng để giám sát hàm mất mát (loss), điều chỉnh siêu tham số và kích hoạt cơ chế dừng sớm (\textit{Early Stopping}).
+    \item \textbf{Tập Kiểm thử (Test Set - 15\%):} Bao gồm $1.252$ hình ảnh độc lập, hoàn toàn không tham gia vào quá trình huấn luyện, dùng để đánh giá độ chính xác cuối cùng của mô hình.
 \end{itemize}
 
 \subsubsection{Tiền xử lý và tăng cường dữ liệu (Data Preprocessing \& Augmentation)}
