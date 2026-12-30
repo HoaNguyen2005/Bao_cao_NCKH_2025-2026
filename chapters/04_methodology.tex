@@ -1,138 +1,325 @@
+%! TeX root = ../main.tex
 \chapter{PHƯƠNG PHÁP THỰC HIỆN}
+\label{ch:methodology}
 
-Chương này trình bày chi tiết quy trình nghiên cứu và các giải pháp kỹ thuật được triển khai trong hệ thống NutriCare. Trọng tâm của phương pháp bao gồm: quy trình thu thập, tinh lọc và chuẩn hóa tập dữ liệu đa nguồn; phương pháp huấn luyện mô hình học sâu nhận diện thực phẩm kết hợp mô hình YOLO phát hiện tem nhãn; kỹ thuật OCR trích xuất khối lượng và đơn giá; kiến trúc dịch vụ Backend API tích hợp hệ thống luật dinh dưỡng y khoa; và cuối cùng là quy trình phát triển, đóng gói ứng dụng di động phục vụ người dùng cuối.
+Chương này trình bày quy trình kỹ thuật và các giải pháp cài đặt thực tế của hệ thống NutriCare, bám sát cơ sở lý thuyết ở Chương~2 và kiến trúc hệ thống ở Chương~3. Nội dung gồm sáu phần liên tiếp: thu thập, làm sạch và chuẩn hóa dữ liệu; huấn luyện mô hình phát hiện vùng thực phẩm và tem nhãn YOLO26s; huấn luyện so sánh bảy kiến trúc mạng nơ-ron tích chập phân loại 50 loại thực phẩm; triển khai mô-đun nhận dạng ký tự quang học Google ML Kit trích xuất khối lượng từ tem nhãn; cài đặt bộ luật dinh dưỡng y khoa ba lớp trên thiết bị kết hợp dịch vụ máy chủ trung gian; và phát triển, đóng gói ứng dụng di động Flutter.
 
-\section{Thu thập và tiền xử lý dữ liệu}
+\section{Thu thập, làm sạch và chuẩn hóa dữ liệu}
+\label{sec:data-preparation}
 
-Dữ liệu hình ảnh giữ vai trò then chốt quyết định chất lượng và độ hội tụ của các mô hình học sâu trong bài toán thị giác máy tính. Đối với bài toán đặc thù của hệ thống NutriCare, dữ liệu đầu vào bao gồm hai luồng thông tin song song: hình ảnh phân loại các loại thực phẩm tươi sống, rau củ quả phổ biến tại Việt Nam và hình ảnh các khay thực phẩm đóng gói có dán nhãn giá tại siêu thị để phục vụ nhận diện ký tự quang học (OCR).
+Chất lượng và tính sạch của dữ liệu đầu vào chi phối trực tiếp khả năng khái quát hóa của các mô hình thị giác máy tính trong bối cảnh bán lẻ thực tế. Nghiên cứu chuẩn bị đồng thời ba nguồn dữ liệu độc lập gồm tập ảnh phân loại 50 loại thực phẩm tươi sống, tập ảnh định vị khay thực phẩm kèm tem nhãn cho mô hình phát hiện đối tượng và kiểm thử OCR, cùng bảng tham chiếu thành phần dinh dưỡng Việt Nam đã chuẩn hóa.
 
-\subsection{Tập dữ liệu hình ảnh thực phẩm Việt Nam}
+\subsection{Tập dữ liệu hình ảnh 50 loại thực phẩm tươi sống}
+\label{subsec:food-classification-dataset}
 
-Nhằm đáp ứng yêu cầu nhận diện chính xác các nguyên liệu trong bữa ăn gia đình và thực đơn dinh dưỡng cho bệnh nhân béo phì, cao huyết áp, nhóm nghiên cứu đã xây dựng tập dữ liệu thực phẩm tổng hợp mang tên \textbf{Dataset\_Combined} gồm \textbf{47 lớp đối tượng} đặc trưng với tổng số \textbf{8.342 hình ảnh} tự nhiên chất lượng cao.
+\paragraph{Nguồn thu thập và kiểm định rò rỉ dữ liệu.}
+Tập dữ liệu phân loại gồm 50 lớp thực phẩm tươi sống phổ biến tại Việt Nam, trong đó có các lớp cua, đậu bắp, khóm và thịt vịt thay vì lớp óc chó như ở một số phiên bản thử nghiệm trước đó. Dữ liệu được hợp nhất từ hai nguồn: ảnh chụp thực địa bằng điện thoại thông minh tại các hệ thống siêu thị và cửa hàng thực phẩm ở Thành phố Cần Thơ gồm Co.opmart, WinMart, Bách Hóa Xanh và Go!, phản ánh ánh sáng đèn nhân tạo, góc chụp nghiêng và hiện tượng phản quang trên màng bọc thực phẩm; cùng các tập ảnh mở chọn lọc từ Kaggle và Roboflow Universe đã qua kiểm tra loại bỏ ảnh nhiễu hoặc không đúng đặc trưng nguyên liệu trong nước. \textit{[Cần bổ sung: tỷ lệ hoặc số lượng cụ thể giữa ảnh chụp thực địa và ảnh nguồn mở sau bước lọc sạch.]}
 
-\subsubsection{Nguồn gốc và phương thức thu thập}
-Tập dữ liệu được xây dựng kết hợp giữa hai phương thức thu thập nhằm bảo đảm tính phong phú và tính thực tế:
-\begin{enumerate}[leftmargin=0.8cm, itemsep=2pt, topsep=2pt]
-    \item \textbf{Dữ liệu thực nghiệm thực địa (In-the-wild Supermarket Capture):} Các thành viên nhóm nghiên cứu trực tiếp ghi hình thực tế tại các hệ thống siêu thị và chuỗi bán lẻ nông sản, thực phẩm lớn trên địa bàn Thành phố Cần Thơ (như Co.opmart, WinMart, Bách Hóa Xanh, Go!). Hình ảnh được chụp bằng camera điện thoại thông minh ở nhiều khoảng cách ($20\text{--}50\text{ cm}$), góc chụp đa dạng (chụp thẳng từ trên xuống $90^\circ$ và chụp nghiêng $45^\circ$), dưới điều kiện ánh sáng tự nhiên lẫn hệ thống đèn huỳnh quang siêu thị. Dữ liệu phản ánh chân thực các thách thức môi trường thực tế như: bề mặt khay thực phẩm bị bọc màng co PE gây vệt phản quang (chói sáng), hơi nước ngưng tụ trên màng bọc, hoặc tem nhãn bị gập nếp.
-    \item \textbf{Dữ liệu mở chọn lọc (Curated Open Datasets):} Thu thập và tinh tuyển từ các bộ dữ liệu cộng đồng trên nền tảng Kaggle và Roboflow Universe. Toàn bộ hình ảnh từ nguồn mở đều trải qua khâu thẩm định và làm sạch thủ công (\textit{data cleaning}) nhằm loại bỏ các ảnh không đúng đặc trưng ẩm thực Việt Nam, ảnh mờ nhiễu hoặc có độ phân giải quá thấp.
-\end{enumerate}
+Tập hợp nhất ban đầu gồm 8.283 ảnh thuộc 50 lớp. Khi kiểm định rò rỉ dữ liệu trên một phiên bản phân chia thử nghiệm trước đó với 840 ảnh kiểm thử, quy trình đối chiếu mã băm phát hiện 29 ảnh kiểm thử trùng tuyệt đối theo mã MD5, 71 ảnh gần giống với tập huấn luyện theo mã băm cảm nhận dHash và 43 ảnh mang tiền tố cắt khung hoặc tệp gốc máy ảnh có nguy cơ trùng cảnh quay. Trên cơ sở đó, toàn bộ kho dữ liệu 8.283 ảnh được lọc sạch theo ba bước tự động gồm loại bỏ ảnh mang tiền tố cắt khung hoặc tệp gốc dễ trùng lặp, loại bỏ ảnh trùng tuyệt đối bằng mã MD5 và loại bỏ ảnh gần giống theo khoảng cách Hamming trên mã dHash. Quá trình lọc đã loại 353 ảnh mang tiền tố trùng cảnh, 117 ảnh trùng tuyệt đối và 464 ảnh gần giống, thu được 7.349 ảnh sạch. Sau đó, lớp thịt gà được bổ sung thêm 120 ảnh sạch từ 26 ảnh lên 146 ảnh, nâng tổng quy mô tập dữ liệu sạch lên 7.469 ảnh thuộc 50 lớp. \textit{[Cần bổ sung: nguồn bổ sung 120 ảnh cho lớp thịt gà; thống kê định dạng tệp và phân bố độ phân giải ảnh của tập 7.469 ảnh.]} Hình~\ref{fig:ch4_sample_grid} minh họa 12 mẫu ảnh đại diện cho bốn nhóm dinh dưỡng trong tập dữ liệu sạch.
 
-\subsubsection{Phân loại danh mục theo nhóm dinh dưỡng}
-Để phục vụ việc liên kết với cơ sở dữ liệu dinh dưỡng y khoa và tính toán khẩu phần theo các chế độ ăn chuyên biệt (như chế độ ăn giảm natri DASH cho người cao huyết áp hoặc kiểm soát năng lượng cho người béo phì), 47 lớp thực phẩm được cấu trúc thành 4 nhóm dinh dưỡng chính:
-\begin{itemize}[leftmargin=0.8cm, label=\textbullet, itemsep=2pt, topsep=2pt]
-    \item \textbf{Nhóm Thịt, Thủy hải sản và Trứng (13 lớp -- 2.134 ảnh):} Cung cấp nguồn đạm (protein) và chất béo. Bao gồm các loại thịt gia súc, gia cầm (\textit{thịt bò, thịt heo, thịt gà, ếch, trứng}) và thủy hải sản giàu axit béo omega-3 (\textit{cá lóc, cá điêu hồng, cá thu, cá ngừ, cá hồi, tôm, mực, bạch tuộc}). Việc nhận diện chính xác nhóm này giúp phân biệt nguồn đạm có lợi và kiểm soát lượng chất béo bão hòa.
-    \item \textbf{Nhóm Rau, Củ quả và Nấm (17 lớp -- 3.291 ảnh):} Cung cấp chất xơ, vitamin, kali và khoáng chất, đóng vai trò then chốt trong hạ áp và giảm tải calo. Gồm các loại rau lá (\textit{cải xanh, bắp cải, rau muống, súp lơ}), củ quả (\textit{khoai tây, khoai lang, khổ qua, ớt chuông, bí đỏ, bầu, cà chua, cà rốt, dưa leo, ngô}) và nấm tươi (\textit{nấm kim châm, nấm đùi gà, nấm rơm}).
-    \item \textbf{Nhóm Trái cây tươi (15 lớp -- 2.644 ảnh):} Cung cấp vi chất dinh dưỡng và chất chống oxy hóa tự nhiên (\textit{cam, lê, thanh long, đu đủ, nho, chôm chôm, xoài, vải, ổi, sầu riêng, dâu tây, bơ, dưa hấu, chuối, táo}). Phân loại nhóm này hỗ trợ kiểm soát chỉ số đường huyết (Glycemic Index - GI) ở bệnh nhân thừa cân.
-    \item \textbf{Nhóm Hạt dinh dưỡng (2 lớp -- 273 ảnh):} Cung cấp chất béo chưa bão hòa đơn và đa có lợi cho tim mạch (\textit{hạnh nhân, óc chó}).
-\end{itemize}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.40\textheight,keepaspectratio]{hinh4_1_mau_du_lieu_50_lop.png}
+    \caption{Một số ảnh mẫu đại diện trong tập dữ liệu sạch 50 lớp thực phẩm tươi sống}
+    \label{fig:ch4_sample_grid}
+\end{figure}
 
-Bảng~\ref{tab:dataset_categories_summary} tổng hợp phân bố số lượng ảnh theo 4 nhóm dinh dưỡng chính trong tập dữ liệu.
+\paragraph{Phân bố theo nhóm dinh dưỡng và chi tiết 50 lớp.}
+Để thuận tiện cho việc đối chiếu với cơ sở dữ liệu dinh dưỡng và đánh giá theo nhóm bệnh lý, 50 lớp thực phẩm được chia thành bốn nhóm dinh dưỡng chính như tổng hợp trong Bảng~\ref{tab:dataset_categories_summary}. Số lượng ảnh trung bình đạt 149,4 ảnh trên mỗi lớp, giá trị trung vị đạt 153,0 ảnh trên mỗi lớp, thấp nhất là 73 ảnh ở lớp nấm rơm và thịt vịt, cao nhất là 219 ảnh ở lớp lê.
 
 \begin{table}[htbp]
-\centering
-\caption{Tổng hợp phân bố tập dữ liệu theo nhóm dinh dưỡng (Dataset\_Combined)}
-\label{tab:dataset_categories_summary}
-\small
-\renewcommand{\arraystretch}{1.2}
-\begin{tabularx}{\textwidth}{|p{5.5cm}|c|c|X|}
-\hline
-\textbf{Nhóm dinh dưỡng} & \textbf{Số lớp} & \textbf{Số lượng ảnh} & \textbf{Tỷ lệ (\%)} \\
-\hline
-Thịt, Thủy hải sản \& Trứng & 13 & 2.134 & 25,58\% \\
-Rau xanh, Củ quả \& Nấm & 17 & 3.291 & 39,45\% \\
-Trái cây tươi & 15 & 2.644 & 31,69\% \\
-Hạt dinh dưỡng & 2 & 273 & 3,28\% \\
-\hline
-\textbf{Tổng cộng} & \textbf{47} & \textbf{8.342} & \textbf{100,00\%} \\
-\hline
-\end{tabularx}
+    \centering
+    \caption{Tổng hợp phân bố tập dữ liệu sạch 50 lớp theo nhóm dinh dưỡng}
+    \label{tab:dataset_categories_summary}
+    \begingroup
+    \small
+    \renewcommand{\arraystretch}{1.18}
+    \begin{tabularx}{\textwidth}{@{}Xrrr@{}}
+        \toprule
+        \textbf{Nhóm dinh dưỡng} & \textbf{Số lớp} & \textbf{Số lượng ảnh} & \textbf{Tỷ lệ (\%)} \\
+        \midrule
+        Thịt, thủy hải sản và trứng & 15 & 2.163 & 28,96 \\
+        Rau xanh, củ quả và nấm & 18 & 2.598 & 34,78 \\
+        Trái cây tươi & 16 & 2.579 & 34,53 \\
+        Hạt dinh dưỡng (hạnh nhân) & 1 & 129 & 1,73 \\
+        \midrule
+        \textbf{Tổng cộng} & \textbf{50} & \textbf{7.469} & \textbf{100,00} \\
+        \bottomrule
+    \end{tabularx}
+    \endgroup
 \end{table}
 
-\subsubsection{Đặc trưng phân bố và chi tiết các lớp}
-Tập dữ liệu ghi nhận định dạng ảnh chủ đạo là JPEG (chiếm 98,0\%) và PNG (chiếm 2,0\%). Độ phân giải của ảnh gốc phân bổ linh hoạt với giá trị trung bình đạt $741 \times 798$ pixels (dao động từ các ảnh web độ phân giải trung bình đến các ảnh chụp camera smartphone chất lượng cao $4000 \times 4032$ pixels). Sự đa dạng này giúp mô hình thích nghi tốt với nhiều điều kiện độ nét khác nhau khi triển khai ứng dụng thực tế.
-
-Số lượng ảnh trung bình đạt $177,5$ ảnh/lớp, trung vị đạt $170,0$ ảnh/lớp. Lớp có số lượng ảnh lớn nhất là cải xanh ($343$ ảnh) và lớp có số lượng ảnh ít nhất là ếch ($100$ ảnh). Tất cả các lớp đều đảm bảo đạt ngưỡng tối thiểu từ $100$ ảnh trở lên, tạo tiền đề vững chắc cho việc huấn luyện học chuyển giao (Transfer Learning). Bảng~\ref{tab:dataset_distribution} liệt kê chi tiết số lượng hình ảnh của toàn bộ 47 lớp thực phẩm trong nghiên cứu.
+\paragraph{Phân chia tập huấn luyện, kiểm định và kiểm thử.}
+Tập dữ liệu sạch 7.469 ảnh được chia phân tầng theo từng lớp với hạt giống ngẫu nhiên cố định bằng 42, hướng tới tỷ lệ mục tiêu 80\% huấn luyện, 10\% kiểm định và 10\% kiểm thử. Để tránh hiện tượng lớp ít mẫu có quá ít ảnh đánh giá, thuật toán áp dụng ngưỡng chặn dưới tối thiểu 10 ảnh cho cả tập kiểm định và tập kiểm thử ở mỗi lớp, theo biểu thức $\max(10, \lfloor 0{,}1 \cdot N_c \rfloor)$ với $N_c$ là số ảnh sạch của lớp $c$. Kết quả phân chia thu được 5.944 ảnh huấn luyện gốc tương đương 79,58\%, 731 ảnh kiểm định tương đương 9,79\% và 794 ảnh kiểm thử độc lập tương đương 10,63\%, trùng khớp với quy mô tập kiểm thử trong Bảng~\ref{tab:model-comparison-7} ở Chương~2. Phân bố chi tiết từng tập con của toàn bộ 50 lớp được trình bày trong Bảng~\ref{tab:dataset_distribution_50}.
 
 \begin{table}[htbp]
-\centering
-\caption{Thống kê chi tiết số lượng hình ảnh 47 lớp thực phẩm (Dataset\_Combined)}
-\label{tab:dataset_distribution}
-\footnotesize
-\renewcommand{\arraystretch}{1.15}
-\begin{tabularx}{\textwidth}{|X|c||X|c|}
-\hline
-\textbf{Tên lớp thực phẩm} & \textbf{Số lượng} & \textbf{Tên lớp thực phẩm} & \textbf{Số lượng} \\
-\hline
-Cải xanh (\textit{cai\_xanh}) & 343 & Cá điêu hồng (\textit{ca\_dieu\_hong}) & 170 \\
-Táo (\textit{tao}) & 308 & Xoài (\textit{xoai}) & 168 \\
-Chuối (\textit{chuoi}) & 263 & Vải (\textit{vai}) & 165 \\
-Thịt bò (\textit{thit\_bo}) & 261 & Ổi (\textit{oi}) & 154 \\
-Khoai tây (\textit{khoai\_tay}) & 260 & Rau muống (\textit{rau\_muong}) & 152 \\
-Cam (\textit{cam}) & 250 & Bầu (\textit{bau}) & 139 \\
-Lê (\textit{le}) & 237 & Óc chó (\textit{oc\_cho}) & 137 \\
-Dưa leo (\textit{dua\_leo}) & 233 & Ngô/Bắp (\textit{ngo}) & 136 \\
-Thanh long (\textit{thanh\_long}) & 222 & Hạnh nhân (\textit{hanh\_nhan}) & 136 \\
-Nấm kim châm (\textit{nam\_kim\_cham}) & 221 & Cà rốt (\textit{ca\_rot}) & 135 \\
-Mực (\textit{muc}) & 213 & Sầu riêng (\textit{sau\_rieng}) & 133 \\
-Khổ qua (\textit{kho\_qua}) & 209 & Dâu tây (\textit{dau\_tay}) & 130 \\
-Ớt chuông (\textit{ot\_chuong}) & 208 & Bơ (\textit{bo}) & 129 \\
-Bạch tuộc (\textit{bach\_tuoc}) & 206 & Cá thu (\textit{ca\_thu}) & 128 \\
-Súp lơ (\textit{sup\_lo}) & 200 & Nấm đùi gà (\textit{nam\_dui\_ga}) & 126 \\
-Đu đủ (\textit{du\_du}) & 200 & Cá ngừ (\textit{ca\_ngu}) & 125 \\
-Cá hồi (\textit{ca\_hoi}) & 199 & Nấm rơm (\textit{nam\_rom}) & 121 \\
-Cá lóc (\textit{ca\_loc}) & 194 & Dưa hấu (\textit{dua\_hau}) & 119 \\
-Bí đỏ (\textit{bi\_do}) & 186 & Tôm (\textit{tom}) & 113 \\
-Nho (\textit{nho}) & 184 & Thịt gà (\textit{thit\_ga}) & 113 \\
-Chôm chôm (\textit{chom\_chom}) & 182 & Trứng (\textit{trung}) & 109 \\
-Bắp cải (\textit{bap\_cai}) & 179 & Thịt heo (\textit{thit\_heo}) & 103 \\
-Cà chua (\textit{ca\_chua}) & 173 & Ếch (\textit{ech}) & 100 \\
-Khoai lang (\textit{khoai\_lang}) & 170 & & \\
-\hline
-\multicolumn{2}{|l|}{\textbf{Tổng số lớp: 47}} & \multicolumn{2}{r|}{\textbf{Tổng số hình ảnh: 8.342}} \\
-\hline
-\end{tabularx}
+    \centering
+    \caption{Thống kê chi tiết số lượng ảnh của 50 lớp thực phẩm sau phân chia}
+    \label{tab:dataset_distribution_50}
+    \begingroup
+    \footnotesize
+    \setlength{\tabcolsep}{3.5pt}
+    \renewcommand{\arraystretch}{1.12}
+    \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xrrrr@{\hspace{12pt}}>{\raggedright\arraybackslash}Xrrrr@{}}
+        \toprule
+        \textbf{Tên lớp} & \textbf{Train} & \textbf{Val} & \textbf{Test} & \textbf{Tổng} & \textbf{Tên lớp} & \textbf{Train} & \textbf{Val} & \textbf{Test} & \textbf{Tổng} \\
+        \midrule
+        Lê & 175 & 21 & 23 & 219 & Tôm & 121 & 15 & 16 & 152 \\
+        Khóm & 168 & 21 & 21 & 210 & Thịt gà & 116 & 14 & 16 & 146 \\
+        Khoai tây & 160 & 20 & 20 & 200 & Cua & 110 & 13 & 15 & 138 \\
+        Súp lơ & 159 & 19 & 21 & 199 & Cá thu & 110 & 13 & 15 & 138 \\
+        Nấm kim châm & 154 & 19 & 20 & 193 & Dâu tây & 110 & 13 & 15 & 138 \\
+        Cam & 152 & 19 & 19 & 190 & Bạch tuộc & 109 & 13 & 15 & 137 \\
+        Cà rốt & 151 & 18 & 20 & 189 & Thịt bò & 107 & 13 & 14 & 134 \\
+        Chuối & 149 & 18 & 20 & 187 & Hạnh nhân & 103 & 12 & 14 & 129 \\
+        Đu đủ & 149 & 18 & 20 & 187 & Thịt heo & 103 & 12 & 14 & 129 \\
+        Thanh long & 148 & 18 & 20 & 186 & Ếch & 102 & 12 & 14 & 128 \\
+        Cá ngừ & 148 & 18 & 19 & 185 & Bầu & 101 & 12 & 14 & 127 \\
+        Dưa hấu & 147 & 18 & 19 & 184 & Ớt chuông & 100 & 12 & 14 & 126 \\
+        Nho & 147 & 18 & 19 & 184 & Bơ & 98 & 12 & 13 & 123 \\
+        Cá lóc & 145 & 18 & 19 & 182 & Táo & 90 & 11 & 12 & 113 \\
+        Chôm chôm & 143 & 17 & 19 & 179 & Xoài & 88 & 11 & 12 & 111 \\
+        Cá hồi & 138 & 17 & 18 & 173 & Sầu riêng & 87 & 10 & 12 & 109 \\
+        Cà chua & 137 & 17 & 18 & 172 & Mực & 85 & 10 & 12 & 107 \\
+        Trứng & 137 & 17 & 18 & 172 & Bắp cải & 84 & 10 & 11 & 105 \\
+        Đậu bắp & 136 & 17 & 18 & 171 & Vải & 84 & 10 & 11 & 105 \\
+        Bí đỏ & 136 & 17 & 17 & 170 & Ngô & 83 & 10 & 11 & 104 \\
+        Cá điêu hồng & 135 & 16 & 18 & 169 & Dưa leo & 81 & 10 & 11 & 102 \\
+        Cải xanh & 130 & 16 & 17 & 163 & Nấm đùi gà & 78 & 10 & 10 & 98 \\
+        Khoai lang & 129 & 16 & 17 & 162 & Rau muống & 68 & 10 & 10 & 88 \\
+        Khổ qua & 124 & 15 & 17 & 156 & Nấm rơm & 53 & 10 & 10 & 73 \\
+        Ổi & 123 & 15 & 16 & 154 & Thịt vịt & 53 & 10 & 10 & 73 \\
+        \midrule
+        \multicolumn{5}{@{}l}{\textbf{Tổng số lớp: 50}} & \multicolumn{5}{r@{}}{\textbf{Train: 5.944 | Val: 731 | Test: 794 | Tổng: 7.469}} \\
+        \bottomrule
+    \end{tabularx}
+    \endgroup
 \end{table}
 
-\subsubsection{Phân chia tập dữ liệu (Dataset Splitting)}
-Nhằm đánh giá khách quan hiệu năng và hạn chế hiện tượng học vẹt (overfitting), tập dữ liệu được phân chia theo phương pháp lấy mẫu phân tầng (\textit{Stratified Split}) với tỷ lệ chuẩn $70\% - 15\% - 15\%$, đảm bảo tỷ lệ phân bố của từng lớp được bảo toàn nhất quán qua cả 3 tập con:
-\begin{itemize}[leftmargin=0.8cm, label=\textbullet, itemsep=2pt, topsep=2pt]
-    \item \textbf{Tập Huấn luyện (Training Set - 70\%):} Bao gồm $5.839$ hình ảnh, dùng để cập nhật trọng số mạng nơ-ron qua thuật toán lan truyền ngược kết hợp tăng cường dữ liệu thời gian thực.
-    \item \textbf{Tập Kiểm định (Validation Set - 15\%):} Bao gồm $1.251$ hình ảnh, dùng để giám sát hàm mất mát (loss), điều chỉnh siêu tham số và kích hoạt cơ chế dừng sớm (\textit{Early Stopping}).
-    \item \textbf{Tập Kiểm thử (Test Set - 15\%):} Bao gồm $1.252$ hình ảnh độc lập, hoàn toàn không tham gia vào quá trình huấn luyện, dùng để đánh giá độ chính xác cuối cùng của mô hình.
-\end{itemize}
+\paragraph{Cân bằng mẫu, tiền xử lý và tăng cường dữ liệu.}
+Nhằm hạn chế thiên lệch do chênh lệch số lượng ảnh giữa các lớp nhưng không gây rò rỉ dữ liệu sang tập kiểm định và kiểm thử, kịch bản tăng cường ngoại tuyến chỉ tác động lên tập huấn luyện. Các phép biến đổi gồm lật ngang với xác suất $0{,}5$, xoay ngẫu nhiên trong khoảng $[-15^\circ, +15^\circ]$ và điều chỉnh độ sáng ngẫu nhiên $\pm 20\%$, tạo thêm 2.787 ảnh để cân bằng mỗi lớp đạt 175 ảnh huấn luyện, tương đương 8.750 ảnh. \textit{[Cần bổ sung: xác nhận cỡ tập huấn luyện thực tế gồm 5.944 ảnh gốc hay 8.750 ảnh sau cân bằng được nạp trong lượt huấn luyện cuối của cả bảy mô hình.]}
 
-\subsubsection{Tiền xử lý và tăng cường dữ liệu (Data Preprocessing \& Augmentation)}
-Để đảm bảo tính nhất quán về kích thước đầu vào và nâng cao độ bền vững của mô hình trước các nhiễu quang học thực tế, quy trình tiền xử lý và tăng cường dữ liệu được thiết kế theo các bước sau:
-\begin{enumerate}[leftmargin=0.8cm, itemsep=2pt, topsep=2pt]
-    \item \textbf{Chuẩn hóa không gian màu và kích thước:} Tất cả hình ảnh được chuyển đổi đồng nhất về không gian màu RGB 3 kênh. Đối với mô hình phân loại thực phẩm sâu, ảnh được định lại kích thước (\textit{resize}) về độ phân giải chuẩn $224 \times 224$ pixels bằng phép nội suy song tuyến (\textit{Bilinear Interpolation}).
-    \item \textbf{Chuẩn hóa giá trị điểm ảnh (Pixel Normalization):} Giá trị cường độ sáng của các điểm ảnh được co về đoạn $[0, 1]$ và tiếp tục chuẩn hóa theo phân phối chuẩn tắc dựa trên bộ tham số ImageNet: giá trị trung bình $\mu = [0.485, 0.456, 0.406]$ và độ lệch chuẩn $\sigma = [0.229, 0.224, 0.225]$.
-    \item \textbf{Tăng cường dữ liệu thời gian thực (On-the-fly Data Augmentation):} Trong pha huấn luyện, các phép biến đổi ngẫu nhiên được áp dụng trực tiếp lên từng lô dữ liệu (mini-batch) nhằm mô phỏng điều kiện camera thực tế:
-    \begin{itemize}[leftmargin=0.6cm, label=--, itemsep=1pt]
-        \item \textit{Lật ngang ngẫu nhiên (Random Horizontal Flip):} Xác suất $p = 0.5$ để mô hình nhận biết vật thể bất kể hướng đặt thực phẩm.
-        \item \textit{Xoay ngẫu nhiên (Random Rotation):} Xoay trong dải góc $[-15^\circ, +15^\circ]$, mô phỏng sự nghiêng góc cầm máy của người dùng.
-        \item \textit{Biến đổi quang học (Color Jitter):} Điều chỉnh ngẫu nhiên độ sáng ($\pm 20\%$), độ tương phản ($\pm 20\%$) và độ bão hòa màu ($\pm 20\%$) để thích ứng với nhiều mức độ chiếu sáng trong siêu thị và vệt bóng lóa của màng bọc PE.
-        \item \textit{Cắt tỉ lệ ngẫu nhiên (Random Resized Crop):} Trích xuất vùng ảnh ngẫu nhiên từ $80\%$ đến $100\%$ diện tích ban đầu, giúp mô hình nhận diện tốt khi thực phẩm bị che khuất một phần.
-    \end{itemize}
+Trong quá trình huấn luyện mạng nơ-ron tích chập, toàn bộ ảnh đầu vào được đưa về kích thước $224 \times 224$ điểm ảnh với ba kênh màu RGB. Khối tăng cường dữ liệu trực tuyến tích hợp ngay sau tầng đầu vào thực hiện lật ngang ngẫu nhiên, xoay ngẫu nhiên trong khoảng $[-36^\circ, +36^\circ]$, thu phóng ngẫu nhiên $\pm 10\%$ và biến thiên độ tương phản, độ sáng $\pm 10\%$. Sau đó, giá trị điểm ảnh được chuẩn hóa theo đúng hàm tiền xử lý tương thích của từng kiến trúc mạng nền như đã trình bày tại Mục~\ref{subsec:transfer-learning-pipeline}.
+
+\subsection{Tập dữ liệu định vị khay thực phẩm, tem nhãn và kiểm thử OCR}
+\label{subsec:detection-ocr-dataset}
+
+Bộ dữ liệu phát hiện đối tượng phục vụ mô hình YOLO26s được quản lý trên nền tảng Roboflow phiên bản 5 với hai lớp mục tiêu gồm \texttt{food\_tray} cho vùng thực phẩm và \texttt{price\_tag} cho vùng tem nhãn giá gắn trên khay hoặc bao bì. Khung giới hạn được lưu theo định dạng chuẩn YOLO gồm mã lớp cùng tọa độ tâm, chiều rộng và chiều cao đã chuẩn hóa theo kích thước ảnh. Toàn bộ tập dữ liệu gồm 1.296 ảnh với không ảnh thiếu nhãn và một mẫu rỗng; kích thước ảnh trung bình đạt 2,07~MP trong khoảng từ 0,02~MP đến 14,48~MP, kích thước trung vị $1080 \times 1080$ điểm ảnh (riêng tập kiểm thử có trung vị $1080 \times 1920$ điểm ảnh). Tổng số hộp giới hạn là 2.021 hộp với trung bình 1,6 hộp trên mỗi ảnh, gồm 1.307 hộp \texttt{food\_tray} và 714 hộp \texttt{price\_tag}. Tập phiên bản 5 lưu ảnh gốc chưa áp dụng bước tiền xử lý hay tăng cường tĩnh và được chia theo tỷ lệ 70\% huấn luyện, 20\% kiểm định và 10\% kiểm thử: tập huấn luyện gồm 907 ảnh (920 hộp \texttt{food\_tray}, 487 hộp \texttt{price\_tag}), tập kiểm định gồm 259 ảnh (258 hộp \texttt{food\_tray}, 118 hộp \texttt{price\_tag}) và tập kiểm thử độc lập gồm 130 ảnh (129 hộp \texttt{food\_tray}, 109 hộp \texttt{price\_tag}), trùng khớp với số liệu ở Mục~\ref{subsec:yolo-experiment-results}. \textit{[Cần bổ sung: quy ước gán nhãn chi tiết đối với các trường hợp khay bị che khuất hoặc tem bị cong góc.]}
+
+Đối với phân hệ nhận dạng ký tự quang học, nhóm nghiên cứu tách 157 ảnh vùng tem nhãn từ 164 ảnh chụp khay siêu thị thô bằng mô hình phát hiện đã huấn luyện để xây dựng tập kiểm thử OCR. Trường thông tin mục tiêu duy nhất phục vụ bài toán định lượng dinh dưỡng là khối lượng tịnh đi kèm đơn vị gam hoặc kilôgam; các trường đơn giá, thành tiền, ngày đóng gói, hạn sử dụng và mã vạch được xem là nhiễu cần loại bỏ trong giai đoạn hậu xử lý. \textit{[Cần bổ sung: quy trình gán nhãn chuẩn mặt đất và phân bố nguồn siêu thị của tập 157 ảnh tem kiểm thử OCR.]}
+
+\subsection{Chuẩn hóa cơ sở dữ liệu dinh dưỡng Việt Nam}
+\label{subsec:nutrition-db-preparation}
+
+Cơ sở dữ liệu tham chiếu dinh dưỡng được xử lý qua ba bước tinh lọc từ tệp dữ liệu gốc. Tệp bảng thành phần thực phẩm ban đầu gồm 853 dòng nguyên liệu và 306 cột chỉ số dinh dưỡng cùng đơn vị đo. Tiếp theo, nhóm nghiên cứu thực hiện gán nhãn nhóm dinh dưỡng chính và tinh gọn còn 167 cột cho toàn bộ 853 dòng nguyên liệu. Cuối cùng, để tối ưu dung lượng và tốc độ tra cứu trực tiếp trên điện thoại, tập dữ liệu được trích xuất thành bảng tham chiếu tĩnh gồm 84 dòng và 206 cột giá trị kèm đơn vị dưỡng chất trên 100~g phần ăn được, ánh xạ đầy đủ cho 50 nhãn nhận diện, các bộ phận thịt khác nhau và 4 biến thể trứng phổ biến. \textit{[Cần bổ sung: phiên bản xuất bản cụ thể của Bảng thành phần thực phẩm Việt Nam, nguồn dữ liệu bổ sung cho các thực phẩm không có mã chuẩn trong bảng gốc và quy tắc xử lý giá trị thiếu hoặc ô rỗng.]}
+
+\section{Huấn luyện mô hình phát hiện vùng thực phẩm và tem nhãn}
+\label{sec:yolo-training}
+
+Trong giai đoạn thăm dò ban đầu, đề tài thử nghiệm mô hình YOLOv8 Nano \cite{jocher2023yolov8} trên tập dữ liệu Roboflow phiên bản 2 với kích thước đầu vào $512 \times 512$ điểm ảnh trong 50 epoch nhằm xác minh tính khả thi của việc tách đồng thời vùng khay và tem nhãn. Trên dự án Roboflow, các mô hình đối chiếu gồm Roboflow Instant ở phiên bản 1, RF-DETR Small ở phiên bản 3 và YOLO26 Nano ở phiên bản 4 lần lượt được huấn luyện đánh giá trước khi nhóm nghiên cứu lựa chọn YOLO26 Small \cite{jocher2026yolo26,ultralyticsYolo26Config} trên tập dữ liệu phiên bản 5. Mô hình này được huấn luyện qua nền tảng Roboflow Cloud Training với thư viện Ultralytics phiên bản 8.4.55. Bảng~\ref{tab:yolo26s_hyperparams} tổng hợp các siêu tham số huấn luyện trích xuất từ tệp trọng số và công thức huấn luyện trên Roboflow.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Cấu hình huấn luyện mô hình phát hiện vùng thực phẩm và tem nhãn YOLO26s}
+    \label{tab:yolo26s_hyperparams}
+    \begingroup
+    \small
+    \renewcommand{\arraystretch}{1.18}
+    \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.5cm}X@{}}
+        \toprule
+        \textbf{Thông số huấn luyện} & \textbf{Giá trị cấu hình} \\
+        \midrule
+        Nền tảng và thư viện & Roboflow Cloud Training (Ultralytics 8.4.55) \\
+        Trọng số khởi tạo & Mô hình tiền huấn luyện YOLO26s \\
+        Lớp đối tượng mục tiêu & 2 lớp: \texttt{food\_tray}, \texttt{price\_tag} \\
+        Kích thước ảnh đầu vào & $640 \times 640$ điểm ảnh (Resize Fit giữ tỷ lệ, đệm viền đen) \\
+        Số epoch tối đa / Ngưỡng dừng sớm & 100 / 90 \\
+        Kích thước lô (batch size) & 31 \\
+        Tốc độ học ban đầu / Hệ số cuối & $0{,}01$ / $0{,}01$ \\
+        Động lượng / Suy giảm trọng số & $0{,}937$ / $0{,}0005$ \\
+        Giai đoạn khởi động (warmup) & 3 epoch (động lượng khởi động $0{,}8$) \\
+        Trọng số mất mát (hộp / lớp / phân bố) & $7{,}5$ / $0{,}5$ / $1{,}5$ \\
+        Tính toán độ chính xác hỗn hợp (AMP) & Bật \\
+        Tăng cường trực tuyến (Roboflow) & Lật ngang 50\%; sáng $\pm 20\%$, bão hòa $\pm 50\%$, sắc độ $\pm 5^\circ$, Affine (tịnh tiến $0{,}1$, tỷ lệ $0{,}5$), Mosaic mở rộng khung (100\%); làm mờ 8~px (3\%); ảnh xám (1\%) chỉ trên tập huấn luyện (tắt tăng cường nội bộ Ultralytics để tránh lặp) \\
+        \bottomrule
+    \end{tabularx}
+    \endgroup
+\end{table}
+
+Nền tảng Roboflow Cloud Training trừu tượng hóa cấu hình GPU vật lý phía dưới. Trên tập kiểm định 259 ảnh, bộ đánh giá Roboflow ghi nhận chỉ số mAP@50 đạt $98{,}3\%$, mAP@75 đạt $93{,}0\%$ và mAP@50--95 đạt $80{,}2\%$; trên tập kiểm thử độc lập 130 ảnh, mô hình đạt mAP@50 bằng $96{,}1\%$ và mAP@50--95 bằng $78{,}2\%$, còn các chỉ số chi tiết theo từng lớp tại ngưỡng tin cậy $0{,}40$ đã được trình bày ở Bảng~\ref{tab:yolo26s-test-metrics}.
+
+Để tích hợp vào ứng dụng di động, mô hình PyTorch dung lượng 19,38~MB được chuyển đổi sang định dạng TensorFlow Lite dung lượng 9,80~MB. Kiểm tra cấu trúc nhị phân của tệp mô hình trong ứng dụng xác nhận tensor đầu vào có kích thước $[1, 3, 640, 640]$ kiểu số thực 32-bit nhận ảnh RGB chuẩn hóa về khoảng $[0, 1]$, tensor đầu ra có kích thước $[1, 6, 8400]$ kiểu số thực 32-bit và đồ thị nội bộ sử dụng trọng số lượng tử hóa 8-bit gồm 511 tensor 8-bit nguyên, 131 tensor 32-bit nguyên và 55 tensor số thực 32-bit. \textit{[Cần bổ sung: câu lệnh và tùy chọn xuất mô hình chi tiết từ PyTorch sang TensorFlow Lite.]} Khi chạy thực tế trên điện thoại, bộ giải mã chọn hộp \texttt{food\_tray} có điểm tin cậy cao nhất với ngưỡng tối thiểu $0{,}08$; nếu không đạt ngưỡng do ảnh mờ hoặc góc chụp lệch, hệ thống kích hoạt cơ chế dự phòng cắt 85\% vùng trung tâm ảnh gốc nhằm duy trì luồng nhận diện liên tục. Với lớp \texttt{price\_tag}, vùng tem chỉ được cắt theo Phương trình~\eqref{eq:yolo-crop} khi điểm tin cậy vượt $0{,}20$. Hình~\ref{fig:ch4_yolo_crop} minh họa kết quả định vị và cắt hai vùng quan tâm trên một ảnh thực tế chụp tại siêu thị.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.96\textwidth,height=0.38\textheight,keepaspectratio]{hinh4_2_cat_vung_yolo26s.png}
+    \caption[Minh họa định vị và cắt vùng bằng mô hình YOLO26s]{Minh họa phát hiện và cắt vùng \texttt{food\_tray} cùng \texttt{price\_tag} bằng tệp mô hình YOLO26s triển khai trên ứng dụng}
+    \label{fig:ch4_yolo_crop}
+\end{figure}
+
+\section{Huấn luyện mô hình nhận diện thực phẩm}
+\label{sec:cnn-training}
+
+Bài toán phân loại 50 loại thực phẩm tươi sống được triển khai trên Google Colab với GPU NVIDIA L4 cấu hình bộ nhớ mở rộng (High-RAM) bằng TensorFlow/Keras nhằm so sánh bảy kiến trúc mạng nền gồm VGG16, DenseNet121, MobileNetV2, MobileNetV3-Small, MobileNetV3-Large, EfficientNetB0 và EfficientNetV2B0. \textit{[Cần bổ sung: phiên bản cụ thể của TensorFlow và Keras trên Google Colab.]}
+
+Cả bảy mô hình đều khởi tạo từ trọng số tiền huấn luyện trên ImageNet \cite{deng2009imagenet} và áp dụng chung chiến lược học chuyển giao \cite{yosinski2014transferable} đã đặc tả từ Phương trình~\eqref{eq:freeze-cutoff} đến Phương trình~\eqref{eq:cls-loss} ở Mục~\ref{subsec:transfer-learning-pipeline}. Cụ thể, 80\% số tầng đầu của mạng nền cùng toàn bộ các tầng chuẩn hóa theo lô bên trong mạng nền được đóng băng và duy trì ở chế độ suy luận nhằm bảo toàn thống kê trung bình, phương sai khi tinh chỉnh với kích thước lô 32. Đầu phân loại nút cổ chai 256 đơn vị gắn phía sau tầng gộp trung bình toàn cục gồm chuẩn hóa theo lô, Dropout tỷ lệ $0{,}4$, tầng kết nối đầy đủ 256 đơn vị không hệ số chệch kèm điều chuẩn $L_2$, chuẩn hóa theo lô, hàm kích hoạt ReLU, Dropout tỷ lệ $0{,}3$ và tầng đầu ra 50 lớp với hàm Softmax. Sơ đồ khối kiến trúc huấn luyện thống nhất được minh họa ở Hình~\ref{fig:ch4_cnn_architecture}, và các siêu tham số huấn luyện cho cả bảy mô hình được tổng hợp trong Bảng~\ref{tab:cnn_hyperparams}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.96\textwidth,height=0.38\textheight,keepaspectratio]{hinh4_3_kien_truc_phan_loai_cnn.png}
+    \caption{Sơ đồ khối quy trình học chuyển giao và đầu phân loại nút cổ chai 256 chiều}
+    \label{fig:ch4_cnn_architecture}
+\end{figure}
+
+\begin{table}[htbp]
+    \centering
+    \caption{Cấu hình siêu tham số huấn luyện thống nhất cho bảy kiến trúc phân loại}
+    \label{tab:cnn_hyperparams}
+    \begingroup
+    \small
+    \renewcommand{\arraystretch}{1.18}
+    \begin{tabularx}{\textwidth}{@{}p{5.5cm}X@{}}
+        \toprule
+        \textbf{Thông số huấn luyện} & \textbf{Giá trị cấu hình} \\
+        \midrule
+        Kích thước ảnh đầu vào & $224 \times 224 \times 3$ (RGB) \\
+        Chiến lược mở khóa mạng nền & Mở khóa 20\% tầng sâu nhất, giữ đóng băng mọi tầng chuẩn hóa theo lô \\
+        Kiến trúc đầu phân loại & Nút cổ chai 256 chiều, Dropout $0{,}4$ và $0{,}3$, đầu ra 50 lớp Softmax \\
+        Hàm mất mát và điều chuẩn & Phân loại chéo có làm mịn nhãn $\alpha = 0{,}1$ \cite{szegedy2016rethinking}; điều chuẩn $L_2$ với $\lambda = 10^{-4}$ \\
+        Thuật toán tối ưu & Adam \cite{kingma2014adam}, tốc độ học ban đầu $10^{-4}$ \\
+        Kích thước lô / Số epoch tối đa & 32 / 100 \\
+        Giảm tốc độ học thích nghi & Theo dõi mất mát kiểm định, hệ số $0{,}5$, kiên nhẫn 3 epoch, ngưỡng dưới $10^{-6}$ \\
+        Dừng sớm và lưu trọng số & Theo dõi mất mát kiểm định, kiên nhẫn 7 epoch, khôi phục bộ trọng số tốt nhất \\
+        \bottomrule
+    \end{tabularx}
+    \endgroup
+\end{table}
+
+Sau khi đối chiếu bảy kiến trúc trong Bảng~\ref{tab:model-comparison-7}, đề tài lựa chọn EfficientNetV2B0 làm mô hình phân loại triển khai chính thức cho hệ thống NutriCare. Mô hình này đạt độ chính xác cao nhất đồng hạng ở mức $98{,}24\%$ với 780 trên 794 ảnh dự đoán đúng và điểm Macro-F1 đạt $97{,}88\%$, nhưng thời gian suy luận theo lô thấp hơn so với DenseNet121 ($5{,}24$~giây, trung bình $6{,}60$~ms/ảnh so với $8{,}34$~giây, trung bình $10{,}50$~ms/ảnh). Bên cạnh đó, EfficientNetV2B0 tích hợp sẵn tầng chuẩn hóa bên trong mạng nền nên có thể nhận trực tiếp giá trị điểm ảnh RGB trong dải $[0, 255]$, phù hợp với luồng tiền xử lý hiện tại trên ứng dụng di động. Lưu ý rằng tệp mô hình phân loại nhúng sẵn trong kho mã nguồn ứng dụng hiện thời là phiên bản thử nghiệm cũ và cần được cập nhật lại từ bản EfficientNetV2B0 trước khi phát hành chính thức. \textit{[Cần bổ sung: phương thức lượng tử hóa TensorFlow Lite cho EfficientNetV2B0, dung lượng tệp sau chuyển đổi và xác nhận cỡ tập huấn luyện thực tế (5.944 ảnh gốc hay 8.750 ảnh sau cân bằng) của lượt chạy cuối cùng.]}
+
+\section{Triển khai mô-đun OCR trích xuất khối lượng từ tem nhãn}
+\label{sec:ocr-implementation}
+
+Trong giai đoạn đầu, nhóm nghiên cứu tiến hành thử nghiệm nhận dạng chữ trên tập 157 ảnh tem cắt rời bằng PaddleOCR phiên bản PP-OCRv3 cùng một số kịch bản thử nghiệm đối chiếu. Tuy nhiên, việc vận hành mô hình OCR đa ngôn ngữ phía máy chủ phát sinh độ trễ truyền ảnh qua mạng và phụ thuộc kết nối Internet tại siêu thị. Do đó, ứng dụng NutriCare chuyển sang sử dụng Google ML Kit Text Recognition v2 \cite{googleMlKitOverview,googleMlKitTextV2,googleMlKitTextAndroid} với bộ nhận dạng chữ Latin chạy hoàn toàn ngoại tuyến trên thiết bị di động và giữ nguyên trọng số chuẩn của thư viện.
+
+Ảnh vùng tem nhãn cắt ở độ phân giải đầy đủ từ ảnh gốc được truyền trực tiếp vào bộ nhận dạng thông qua tệp ảnh cục bộ mà không áp dụng bước nhị phân hóa phá hủy chi tiết nét chữ mảnh. Từ danh sách khối văn bản và từng dòng chữ kèm tọa độ khung bao trả về bởi ML Kit, thuật toán hậu xử lý trên ứng dụng thực thi năm bước tuần tự:
+\begin{enumerate}[leftmargin=0.8cm, itemsep=2.5pt, topsep=2pt]
+    \item Gom dòng theo hàng ngang trực quan: sắp xếp các dòng văn bản theo tọa độ tâm dọc rồi ghép những phần tử nằm cùng hàng ngang bằng ngưỡng dung sai tỷ lệ theo chiều cao khung bao. Ngưỡng được siết ở mức $0{,}45$ lần chiều cao lớn nhất khi hai khung chồng lấn theo chiều ngang và nới đến $0{,}85$ lần khi tách cột, nhờ đó nối lại chính xác các tem cân in dạng hai cột như tiêu đề khối lượng bên trái và con số bên phải.
+    \item Chuẩn hóa chuỗi và lọc nhiễu có chủ đích: loại dấu tiếng Việt, chuyển về chữ thường rồi xóa bỏ chuỗi ngày tháng, mã vạch từ sáu chữ số trở lên, đơn giá trên khối lượng, số tiền, chỉ số năng lượng, phần trăm và đúng cặp từ khóa--giá trị thuộc nhóm giá bán hoặc hạn sử dụng. Thuật toán không xóa mù hậu tố ``.000'' nên loại được giá tiền dạng ``121.000'' mà vẫn giữ nguyên các khối lượng như ``1.000 kg''.
+    \item Dò tìm khối lượng theo ba tầng ưu tiên: tầng thứ nhất tìm các dòng chứa từ khóa khối lượng như khối lượng, trọng lượng, T. Lượng, KL, TL hoặc Net Wt cùng đơn vị đặt trong ngoặc của tiêu đề nếu có, cho phép dò xuống tối đa hai dòng kế tiếp đã lọc giá và ngày; tầng thứ hai xét các cụm số đi kèm đơn vị đo tường minh như kg, g, gr hoặc gram và loại các cụm tiền tệ dạng ``25k''; tầng thứ ba mới kiểm tra số đơn lẻ sạch kèm quy tắc sửa lỗi nhận nhầm chữ ``g'' thành chữ số ``9'' ở cuối chuỗi, ví dụ ``2509'' được hiệu chỉnh thành 250~g.
+    \item Quy đổi đơn vị về gam theo Phương trình~\eqref{eq:ocr-mass-unit-conversion} và áp dụng giá trị mặc định an toàn khi ảnh không có tem hợp lệ, gồm 100~g cho thực phẩm thông thường hoặc 50~g đối với trứng gà công nghiệp.
+    \item Cho phép người dùng kiểm tra và chỉnh sửa lại khối lượng nhãn cũng như tỷ lệ ăn thực tế trực tiếp trên màn hình kết quả trước khi lưu hoặc tính toán cảnh báo.
 \end{enumerate}
 
-\subsection{Tập dữ liệu nhãn khay siêu thị phục vụ OCR}
+Hình~\ref{fig:ch4_ocr_pipeline} minh họa các bước gom dòng, lọc bỏ trường nhiễu và trích xuất khối lượng tịnh trên một ảnh tem cân siêu thị thực tế.
 
-Bên cạnh việc phân loại loại thực phẩm, hệ thống NutriCare cần xác định chính xác \textbf{khối lượng tịnh} của thực phẩm để có cơ sở nhân với hàm lượng vi chất dinh dưỡng trên mỗi $100\text{ g}$. Do đó, nhóm nghiên cứu đã xây dựng tập dữ liệu nhãn khay siêu thị phục vụ hai mô hình thành phần: mô hình YOLO phát hiện định vị nhãn và mô hình Lightweight OCR trích xuất chuỗi ký tự.
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.97\textwidth,height=0.36\textheight,keepaspectratio]{hinh4_4_quy_trinh_ocr_tem.png}
+    \caption{Minh họa quy trình nhận dạng, lọc nhiễu và trích xuất khối lượng tịnh trên tem cân siêu thị}
+    \label{fig:ch4_ocr_pipeline}
+\end{figure}
 
-\subsubsection{Cấu trúc nhãn giá siêu thị và các trường thông tin mục tiêu}
-Trên các khay thực phẩm đóng gói tại siêu thị Việt Nam, tem nhãn in nhiệt thường chứa nhiều thông tin dày đặc. Mô-đun OCR tập trung vào hai trường dữ liệu cốt lõi:
-\begin{itemize}[leftmargin=0.8cm, label=\textbullet, itemsep=2pt, topsep=2pt]
-    \item \textbf{Khối lượng tịnh (Net Weight):} Định dạng dạng số kèm đơn vị đo lường (ví dụ: \texttt{0.350 kg}, \texttt{450 g}, \texttt{1.205 kg}). Đây là thông số bắt buộc để tính toán tổng giá trị calo, natri và vi chất của khay thức ăn.
-    \item \textbf{Đơn giá hoặc Thành tiền (Unit Price / Total Price):} Chuỗi số biểu diễn giá tiền (ví dụ: \texttt{85.000 đ/kg}, \texttt{42.500 đ}), phục vụ tính năng quản lý chi tiêu dinh dưỡng của người dùng.
-\end{itemize}
+\textit{[Cần bổ sung: kịch bản kiểm thử đơn vị và cỡ mẫu đánh giá định lượng riêng cho bộ phân tích văn bản ML Kit trên thiết bị di động.]}
 
-\subsubsection{Gán nhãn định vị phục vụ YOLO}
-Để bóc tách chính xác vùng nhãn trước khi đưa vào OCR, toàn bộ ảnh chụp khay thực phẩm được gán nhãn khung bao (bounding box) theo định dạng chuẩn YOLO (\texttt{class\_id x\_center y\_center width height}). Nhãn mục tiêu được định nghĩa là \texttt{label\_stamp} (vùng tem nhãn giá). Việc tách riêng vùng tem nhãn giúp giảm đáng kể nhiễu nền từ màng bọc thực phẩm và các hoa văn bao bì xung quanh, tạo tiền đề cho công đoạn OCR đạt độ chính xác cao.
+\section{Cài đặt bộ luật dinh dưỡng y khoa và xây dựng dịch vụ Backend API}
+\label{sec:rules-and-backend}
 
-\subsubsection{Chuẩn hóa nhãn chuỗi văn bản (Ground-Truth) cho bài toán OCR}
-Các vùng tem nhãn sau khi cắt tách (crop) được phân phối vào tập đánh giá OCR. Mỗi mẫu nhãn được lưu trữ kèm chuỗi văn bản thực tế chuẩn (\textit{ground-truth annotation}) dưới định dạng tệp JSON/CSV, bao gồm tọa độ vùng chứa văn bản và nội dung ký tự tương ứng. Tập nhãn này được sử dụng để kiểm thử và tối ưu các chỉ số nhận diện ký tự (Character Error Rate - CER), nhận diện từ (Word Error Rate - WER) và độ chính xác trích xuất đúng trường dữ liệu (Field Extraction Accuracy).
-\section{Huấn luyện mô hình phát hiện vùng khay và nhãn (YOLO)}
-\section{Huấn luyện mô hình nhận diện thực phẩm (Deep Learning)}
-\section{Triển khai mô-đun OCR trích xuất khối lượng và đơn giá}
-\section{Xây dựng dịch vụ Backend API và tích hợp quy tắc y tế}
+Khác với kiến trúc xử lý tập trung hoàn toàn trên máy chủ được đề xuất ban đầu, hệ thống NutriCare thực tế tách rõ phần tính toán định lượng và chốt chặn an toàn về phía ứng dụng di động nhằm bảo đảm phản hồi tức thời, vận hành ngoại tuyến và ngăn ngừa sai số số học từ mô hình ngôn ngữ lớn. Dịch vụ máy chủ đảm nhận xác thực tài khoản, đồng bộ dữ liệu đám mây và điều phối yêu cầu tư vấn ngôn ngữ tự nhiên.
+
+\subsection{Cài đặt bộ luật dinh dưỡng y khoa ba lớp trên thiết bị}
+\label{subsec:medical-rules-implementation}
+
+Bộ luật ba lớp khớp với lưu đồ ở Hình~\ref{fig:medical_rule_engine} và các tiêu chuẩn dinh dưỡng ở Mục~\ref{sec:nutrition-foundation}, được cài đặt trực tiếp trong tầng dữ liệu và nghiệp vụ của ứng dụng Flutter.
+
+Ở lớp thứ nhất, mô-đun hồ sơ sức khỏe tính chỉ số BMI theo ngưỡng châu Á \cite{whoAsianBMI2004}, ước tính chuyển hóa cơ bản theo phương trình Mifflin--St Jeor \cite{mifflin1990} và nhân với một trong năm hệ số vận động từ $1{,}2$ đến $1{,}9$ để xác định nhu cầu năng lượng ngày. Mục tiêu năng lượng áp dụng mức điều chỉnh $\pm 500$~kcal/ngày khi giảm hoặc tăng cân kèm ngưỡng chặn dưới 1.000~kcal/ngày \cite{adaWeight2026}. Cơ cấu đa lượng được cấu hình theo mục tiêu gồm 20\% đạm, 50\% bột đường và 30\% chất béo khi duy trì; 30\% đạm, 40\% bột đường và 30\% chất béo khi giảm cân; 20\% đạm, 55\% bột đường và 25\% chất béo khi tăng cân, cùng định mức chất xơ 30~g/ngày. Sáu bệnh lý mạn tính được mã hóa thành chuỗi cờ nhị phân 6-bit, kết hợp công tắc kiểm soát béo phì khi $\mathrm{BMI} \ge 23{,}0$ và danh sách sáu nhóm dị nguyên. Ở mức mặc định không có bệnh lý tương ứng, trần đường tự do bằng 10\% tổng năng lượng, trần natri bằng 2.000~mg/ngày \cite{whoSodium2012,ahaSodium} và trần chất béo bão hòa bằng 10\% tổng năng lượng \cite{ahaSaturatedFat}.
+
+Ở lớp thứ hai, khối lượng tiêu thụ thực tế được tính từ khối lượng tem và tỷ lệ ăn theo Phương trình~\eqref{eq:consumed-mass}. Chỉ các bản ghi đã được người dùng chủ động đánh dấu đưa vào thực đơn của ngày đang xem mới được cộng dồn vào tiến trình ngày. Lượng thiếu hụt của từng chất đa lượng được quy đổi về số khẩu phần chuẩn theo Phương trình~\eqref{eq:servings-needed} với quy ước 7~g đạm, 20~g bột đường hoặc 5~g chất béo, riêng khối lượng từng khẩu phần xác định theo Phương trình~\eqref{eq:serving-mass} và thực phẩm không thuộc ba nhóm này dùng mức chuẩn 80~g rau củ \cite{ninThapDinhDuong}. Giao diện phân loại mức cảnh báo theo ba khoảng gồm an toàn dưới 85\%, sắp chạm ngưỡng từ 85\% đến 100\% và vượt trần trên 100\%.
+
+Ở lớp thứ ba, trước khi gửi yêu cầu tư vấn tới máy chủ, ứng dụng thực thi hai chốt chặn an toàn tuyệt đối ngay trên điện thoại nhằm loại trừ dị nguyên và ngăn ngừa quá tải vi chất cấp tính theo khẩu phần thực ăn. Bảng~\ref{tab:medical_rules_summary} tổng hợp mã cờ kích hoạt, ngưỡng trần ngày cá nhân hóa \cite{kdigo2024clinical,adaNutrition2026,acrGout2020} và điều kiện chốt chặn cấp tính của từng yếu tố sức khỏe. Chỉ những khẩu phần vượt qua toàn bộ chốt chặn mới được điện thoại tính sẵn tỷ lệ phần trăm năng lượng, tỷ lệ đa lượng, mức tác động theo từng bệnh lý và gợi ý nguyên liệu tươi sống bổ sung an toàn để đóng gói thành JSON gửi lên dịch vụ AI diễn giải bằng tiếng Việt.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Tổng hợp quy tắc ngưỡng trần dinh dưỡng và chốt chặn an toàn cứng theo bệnh lý, dị ứng}
+    \label{tab:medical_rules_summary}
+    \begingroup
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.9cm}>{\centering\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}p{4.3cm}X@{}}
+        \toprule
+        \textbf{Bệnh lý / Yếu tố} & \textbf{Cờ / Kích hoạt} & \textbf{Ngưỡng trần ngày} & \textbf{Chốt chặn cấp tính trên khẩu phần} \\
+        \midrule
+        Đái tháo đường & Bit 0 & Đường tự do $\le 5\%$ năng lượng mục tiêu & Đường $\ge 50\%$ trần ngày và chất xơ $< 1$~g \\
+        Tăng huyết áp & Bit 1 & Natri $\le 1.500$~mg/ngày & Natri $\ge 50\%$ trần ngày hoặc $\ge 1.000$~mg \\
+        Rối loạn lipid máu & Bit 2 & Béo bão hòa $\le 7\%$ năng lượng mục tiêu & Béo chuyển hóa $\ge 0{,}5$~g hoặc béo bão hòa $\ge 50\%$ trần ngày \\
+        Bệnh gút & Bit 3 & Hạn chế nguồn giàu nhân purin & Thực phẩm giàu purin có đạm $\ge 35$~g \\
+        Bệnh thận mạn & Bit 4 & Đạm $\le 0{,}8$~g/kg/ngày; tái phân bổ 65\% bột đường -- 35\% béo & Kali $\ge 600$~mg hoặc phốt pho $\ge 400$~mg \\
+        Bệnh tim mạch & Bit 5 & Natri $\le 1.500$~mg/ngày & Natri $\ge 50\%$ trần ngày hoặc $\ge 1.000$~mg \\
+        Kiểm soát béo phì & $\mathrm{BMI} \ge 23{,}0$ & Khóa giảm cân ($-500$~kcal), đường tự do $\le 5\%$ & Theo dõi tỷ lệ đóng góp đường và năng lượng \\
+        Dị ứng thực phẩm & 6 nhóm dị nguyên & Loại trừ tuyệt đối (0 khẩu phần) & Ngắt luồng ngay khi khớp tên thực phẩm (đậu phộng, hải sản có vỏ, hạt cây, trứng, cá, đạm sữa bò) \\
+        \bottomrule
+    \end{tabularx}
+    \endgroup
+\end{table}
+
+\subsection{Xây dựng dịch vụ Backend API tích hợp đồng bộ và tư vấn AI}
+\label{subsec:backend-api-implementation}
+
+Dịch vụ máy chủ trung gian được xây dựng theo kiến trúc NestJS kết nối cơ sở dữ liệu đám mây Supabase PostgreSQL và dịch vụ Google Gemini nhằm tách biệt khóa API, bảo mật phiên đăng nhập và đồng bộ lịch sử đa thiết bị như mô tả tại Mục~\ref{sec:system-architecture}. Giao tiếp từ ứng dụng di động sử dụng giao thức HTTPS với định dạng dữ liệu JSON; Bảng~\ref{tab:backend_endpoints} tổng hợp bốn điểm cuối dịch vụ được ứng dụng gọi trực tiếp.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Danh mục các điểm cuối dịch vụ Backend API giao tiếp với ứng dụng NutriCare}
+    \label{tab:backend_endpoints}
+    \begingroup
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{1.9cm}X>{\centering\arraybackslash}p{1.7cm}@{}}
+        \toprule
+        \textbf{Điểm cuối API} & \textbf{Xác thực} & \textbf{Chức năng và dữ liệu trao đổi} & \textbf{Thời gian chờ} \\
+        \midrule
+        \texttt{POST}~\nolinkurl{/api/auth/google} & Công khai & Tiếp nhận mã định danh Google, trả thông tin người dùng và mã phiên JWT. & 35~giây \\
+        \texttt{POST}~\nolinkurl{/api/sync/backup} & Bearer JWT & Sao lưu hồ sơ sức khỏe và nhật ký tra cứu kèm ảnh nén Base64; xử lý mã lỗi 401 và 413. & 45~giây \\
+        \texttt{GET}~\nolinkurl{/api/sync/restore} & Bearer JWT & Khôi phục hồ sơ sức khỏe và toàn bộ lịch sử từ Supabase PostgreSQL về thiết bị. & 35~giây \\
+        \texttt{POST}~\nolinkurl{/api/nutrition/suggest} & Không gắn JWT & Tiếp nhận gói JSON số liệu đã tính sẵn trên điện thoại và trả lời khuyên tiếng Việt từ Google Gemini. & 35~giây \\
+        \bottomrule
+    \end{tabularx}
+    \endgroup
+\end{table}
+
+Trước khi gọi điểm cuối tư vấn dinh dưỡng, ứng dụng chủ động kiểm tra trạng thái kết nối mạng để trả về thông báo ngoại tuyến thay vì để treo giao diện. \textit{[Cần bổ sung: chi tiết cài đặt nội bộ phía máy chủ NestJS gồm phiên bản Node.js và NestJS, thư viện ORM kết nối Supabase PostgreSQL, thư viện xác thực mã định danh Google, thời hạn mã phiên JWT, cấu trúc bộ bảo vệ tuyến đường, nội dung lời nhắc hệ thống cùng các tham số sinh văn bản của mô hình Google Gemini và thông số gói triển khai máy chủ trên Render.]}
+
 \section{Phát triển và đóng gói ứng dụng di động NutriCare}
+\label{sec:mobile-development}
+
+Ứng dụng di động NutriCare được phát triển bằng Flutter theo cấu trúc phân tầng gồm bốn thư mục chính là tầng tiện ích lõi, tầng dữ liệu chứa các nguồn cục bộ và từ xa cùng mô hình đối tượng và kho tra cứu dinh dưỡng, tầng nghiệp vụ chứa các ca sử dụng phân tích thực phẩm và tư vấn dinh dưỡng, và tầng trình bày gồm 9 màn hình chức năng, 4 bộ điều khiển trạng thái và các thành phần giao diện dùng chung. Việc quản lý trạng thái sử dụng thư viện Riverpod phiên bản \nolinkurl{^3.4.2}; ngay khi khởi động, ứng dụng nạp sẵn toàn bộ bảng tham chiếu dinh dưỡng vào bộ nhớ RAM trước khi gắn cây giao diện nhằm bảo đảm mọi phép tra cứu và quy đổi diễn ra tức thời.
+
+Để xử lý tác vụ thị giác máy tính mà không gây giật giao diện, toàn bộ khâu giải mã ảnh, thay đổi kích thước, tạo tensor đầu vào và mã hóa ảnh cắt JPEG trong cả hai mô hình TensorFlow Lite được tách sang luồng nền thông qua cơ chế Isolate của Dart. Bảng~\ref{tab:flutter_stack_libraries} tổng hợp nhóm chức năng, phiên bản các thư viện lõi khai báo trong tệp cấu hình dự án và vai trò tương ứng.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Cấu trúc chức năng và các gói thư viện lõi của ứng dụng di động NutriCare}
+    \label{tab:flutter_stack_libraries}
+    \begingroup
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{5.5cm}X@{}}
+        \toprule
+        \textbf{Nhóm chức năng} & \textbf{Thư viện và phiên bản} & \textbf{Vai trò kỹ thuật trong NutriCare} \\
+        \midrule
+        Suy luận AI biên và OCR & \nolinkurl{tflite_flutter (^0.12.1)}, \newline \nolinkurl{google_mlkit_text_recognition (^0.17.1)} & Thực thi YOLO26s, CNN phân loại EfficientNetV2B0 và nhận dạng chữ ngoại tuyến. \\
+        Xử lý và thu nhận ảnh & \nolinkurl{image (^4.9.2)}, \nolinkurl{image_picker (^1.2.3)} & Chụp/chọn ảnh, cắt vùng quan tâm, tạo tensor và nén JPEG 550~px sang Base64. \\
+        Lưu trữ cục bộ và dữ liệu tĩnh & \nolinkurl{sqflite (^2.4.3)}, \nolinkurl{csv (^8.0.0)}, \newline \nolinkurl{shared_preferences (^2.3.2)} & Quản lý SQLite phiên bản 14, nạp bảng dinh dưỡng tĩnh và lưu phiên. \\
+        Quản lý trạng thái & \nolinkurl{flutter_riverpod (^3.4.2)} & Điều phối trạng thái quét, hồ sơ, lịch sử và đồng bộ đám mây. \\
+        Xác thực và kết nối mạng & \nolinkurl{google_sign_in (^6.2.2)}, \nolinkurl{http (^1.2.2)}, \newline \nolinkurl{connectivity_plus (^6.1.0)} & Đăng nhập Google, gọi REST API HTTPS và kiểm tra kết nối mạng. \\
+        \bottomrule
+    \end{tabularx}
+    \endgroup
+\end{table}
+
+Cơ sở dữ liệu SQLite cục bộ vận hành ở lược đồ phiên bản 14 với các kịch bản nâng cấp cấu trúc tăng dần, bảo toàn dữ liệu người dùng qua nhiều bản cập nhật. Thiết kế lưu trữ đóng băng một bản sao dữ liệu dinh dưỡng dưới dạng chuỗi JSON ngay trong từng bản ghi lịch sử và dùng cờ phân biệt bản ghi đã đưa vào thực đơn ngày hay chưa, đáp ứng đúng các yêu cầu thiết kế ở Mục~\ref{sec:database-design}. Trước khi đồng bộ lên đám mây, ảnh gốc, ảnh thực phẩm và ảnh tem nhãn được thu nhỏ sao cho cạnh lớn nhất không vượt quá 550 điểm ảnh và nén JPEG ở chất lượng 75\% rồi mã hóa sang chuỗi Base64. Luồng đồng bộ hỗ trợ tự động khôi phục phiên Google ngầm, gom thao tác chỉnh sửa với độ trễ ngắn 0,5 giây trước khi sao lưu và cấp lại mã thứ tự cục bộ cho các bản ghi tạo trong chế độ Khách nếu trùng khóa với lịch sử cũ tải từ máy chủ.
+
+Về cấu hình đóng gói trên nền tảng Android, dự án biên dịch với đích mã máy Java và Kotlin phiên bản 11. Ở cấu hình bản phát hành, cả hai tùy chọn thu gọn mã nguồn và loại bỏ tài nguyên thừa bằng công cụ R8/ProGuard đều được kích hoạt nhằm tối ưu dung lượng gói cài đặt đi kèm hai tệp trọng số mô hình TensorFlow Lite gồm mô hình phát hiện YOLO26s dung lượng 9,80~MB và mô hình phân loại EfficientNetV2B0. \textit{[Cần bổ sung: dung lượng tệp TensorFlow Lite của EfficientNetV2B0, phiên bản Flutter SDK thực tế dùng để biên dịch, phạm vi nền tảng đóng gói đã hoàn thiện là chỉ Android hay cả iOS, dung lượng tệp cài đặt APK bản phát hành sau tối ưu và cấu hình phần cứng thiết bị Android dùng để thử nghiệm thực tế.]}
